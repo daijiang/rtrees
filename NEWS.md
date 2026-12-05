@@ -54,6 +54,8 @@ including `random_below_basal` with the same random seed.
 
 ## Other changes
 
+* Requires 'megatrees' 1.0.4 or later, whose plant mega-trees have the
+  corrected root information.
 * Clear error messages for an unknown `taxon` without a `tree`, a mega-tree
   without branch lengths, and a `tree` that is not a phylogeny.
 * Uses `parallelly::availableCores()` instead of the deprecated

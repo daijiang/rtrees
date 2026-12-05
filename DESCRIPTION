@@ -36,7 +36,7 @@ Imports:
     furrr,
     future,
     parallelly,
-    megatrees (>= 0.1.3),
+    megatrees (>= 1.0.4),
     fastmatch,
     data.table,
     Rcpp
