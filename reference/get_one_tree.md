@@ -10,7 +10,7 @@ mega-tree with three scenarioes.
 get_one_tree(
   sp_list,
   tree,
-  taxon,
+  taxon = NULL,
   scenario = c("at_basal_node", "random_below_basal"),
   show_grafted = FALSE,
   tree_by_user = FALSE,

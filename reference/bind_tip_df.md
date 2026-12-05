@@ -87,11 +87,13 @@ phylogeny later.
 tr <- ape::read.tree(text = "((A:1,B:1):1,C:2);")
 tr$node.label <- c("root", "N1")
 bind_tip_df(tr, where = "N1", tip_label = "D")
+#> Warning: no non-missing arguments to max; returning -Inf
+#> ! # Invaild edge matrix for <phylo>. A <tbl_df> is returned.
 #> 
 #> Phylogenetic tree with 4 tips and 2 internal nodes.
 #> 
 #> Tip labels:
-#>   A, B, D, C
+#>   D, A, B, C
 #> Node labels:
 #>   root, N1
 #> 
@@ -100,11 +102,13 @@ tr_tbl <- tidytree::as_tibble(tr)
 node_hts <- ape::branching.times(tr)
 bind_tip_df(tree_tbl = tr_tbl, where = "N1",
             tip_label = "D", node_heights = node_hts)
+#> Warning: no non-missing arguments to max; returning -Inf
+#> ! # Invaild edge matrix for <phylo>. A <tbl_df> is returned.
 #> 
 #> Phylogenetic tree with 4 tips and 2 internal nodes.
 #> 
 #> Tip labels:
-#>   A, B, D, C
+#>   D, A, B, C
 #> Node labels:
 #>   root, N1
 #> 

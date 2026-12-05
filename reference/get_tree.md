@@ -14,7 +14,7 @@ get_tree(
   scenario = c("at_basal_node", "random_below_basal"),
   show_grafted = FALSE,
   tree_by_user = FALSE,
-  mc_cores = future::availableCores() - 2,
+  mc_cores = 1,
   .progress = "text",
   fish_tree = c("timetree", "all-taxon"),
   mammal_tree = c("vertlife", "phylacine"),
@@ -129,8 +129,12 @@ get_tree(
 
 - mc_cores:
 
-  Number of cores to parallel processing when `tree` is a list of large
-  number of trees. The default is the number of available cores minus 2.
+  Number of cores for parallel processing when `tree` is a list of
+  trees. The default, 1, processes the trees one after another; starting
+  parallel workers takes a few seconds, so use more cores only for many
+  trees or long species lists (e.g.,
+  `mc_cores = parallelly::availableCores() - 2`). The `future` plan in
+  place before the call is restored when it returns.
 
 - .progress:
 
