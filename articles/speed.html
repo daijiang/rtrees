@@ -66,70 +66,159 @@
 
     
     
-<p>Here, I compared the performance of <code>rtrees</code> (v1.0.0) and
-<code>V.PhyloMaker</code> (v0.1.0) (<code>V.PhyloMaker2</code> has
-almost the same speed as <code>V.PhyloMaker</code>, so no comparisons
-here). In most cases, <code>rtrees</code> is at least two times faster
-than <code>V.PhyloMaker</code> (Fig. below). For example, with 50
-missing species to bind, the average time used by <code>rtrees</code> is
-0.914 second while <code>V.PhyloMaker</code> took 13.6 seconds on
-average; with 5,000 missing species to bind, <code>rtrees</code> used
-80.9 seconds on average while <code>V.PhyloMaker</code> used 187
-seconds. In general, the time used by <code>rtrees</code> and
-<code>V.PhyloMaker</code> increased 15.6 and 34.8 seconds on average
-with 1,000 more missing species to be grafted, respectively. All tests
-were conducted on a 14’ Macbook Pro with M1 pro chip.</p>
-<p>Some may not think it is a big difference. However, for me as a user,
-waiting for more than 10 seconds to have about 50 species grafted is not
-ideal. Also the accumulated time can be large if one is doing this
-multiple times (e.g., doing some simulations that require thousands of
-iterations).</p>
-<p>The R code used for the speed tests can be found <a href="https://github.com/daijiang/rtrees_ms/blob/main/Rcode/speed_test.R" class="external-link">here</a>.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="va">speed_out</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"rtrees_speed_out.rds"</span>, package <span class="op">=</span> <span class="st">"rtrees"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">speed_out</span> <span class="op">=</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="va">speed_out</span>, n_sp_missing_k <span class="op">=</span> <span class="va">n_sp_missing</span> <span class="op">/</span> <span class="fl">1000</span>, time_s <span class="op">=</span> <span class="va">time</span><span class="op">/</span><span class="fl">1e9</span><span class="op">)</span></span>
-<span><span class="co"># speed_lm = dplyr::group_by(speed_out, expr) |&gt; </span></span>
-<span><span class="co">#   dplyr::do(broom::tidy(lm(time_s ~ n_sp_missing_k, data = .))) |&gt; </span></span>
-<span><span class="co">#   dplyr::ungroup()</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">speed_out</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">n_sp_missing_k</span>, y <span class="op">=</span> <span class="va">time_s</span>, color <span class="op">=</span> <span class="va">expr</span>, group <span class="op">=</span> <span class="va">expr</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_smooth.html" class="external-link">geom_smooth</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"lm"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Number of binding species (Thousand)"</span>,</span>
-<span>       y <span class="op">=</span> <span class="st">"Time (Second)"</span>, color <span class="op">=</span> <span class="cn">NULL</span>, group <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">5</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">25</span>, <span class="fl">200</span>, <span class="fl">25</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">4</span>, y <span class="op">=</span> <span class="fl">30</span>, label <span class="op">=</span> <span class="st">"rtrees: y = 0.35+ 0.95x"</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>, color <span class="op">=</span> <span class="st">"#F8766D"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">1.8</span>, y <span class="op">=</span> <span class="fl">150</span>, label <span class="op">=</span> <span class="st">"V.PhyloMaker2: y = 12.3 + 36.8x"</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>, color <span class="op">=</span> <span class="st">"#00BFC4"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> </span>
-<span><span class="co">#&gt; `geom_smooth()` using formula = 'y ~ x'</span></span></code></pre></div>
-<p><img src="speed_files/figure-html/unnamed-chunk-2-1.png" class="r-plt" alt="" width="90%"></p>
-<p>Based on the figure above, the time used by <code>rtrees</code> (and
-other R packages such as <code>V.PhyloMaker</code> and
-<code>FishPhyloMaker</code>) increased linearly with the number of
-missing species. This is because of the sequential structure of the R
-<code>phylo</code> object, in which all tips and nodes of a phylogeny
-are labeled with continued integers. When a new node or tip needs to be
-inserted, all the numbers after the binding location need to be pushed
-one place after. Therefore, the binding of tips in an R
-<code>phylo</code> object is a sequential process, which cannot be
-conducted with parallel computing to take advantage of the multiple CPU
-cores a regular computer has nowadays. It is possible to speed it up by
-converting some core R code into C++. However, it takes a lot of effort
-to do this right.</p>
-<p>Another potential resolution is to represent phylogenies in a
-non-sequential structure unlike <code>phylo</code> objects in R. One
-example is the <a href="https://github.com/DomBennett/treeman" class="external-link"><code>treeman</code>
-package</a>, which developed such a structure to perform tree
-manipulations. Because of the non-sequential structure (i.e., no
-continuous labeling of nodes and tips), it is possible to use parallel
-computing to process phylogenies. However, such a structure has not yet
-been adapted widely by the R community. Therefore, the infrastructure to
-support such a non-sequential structure in R is still missing, making it
-hard to use it here in <code>rtrees</code>.</p>
-<p>Despite the limitations described above, <code>rtrees</code> is
-reasonably fast and user-friendly with informative messages.</p>
-  </main>
+<p>How long does it take to get a phylogeny for a species list? This
+vignette compares rtrees 2.1.0 with rtrees 2.0.2 (the previous release,
+on CRAN) and with V.PhyloMaker2 0.1.0, which grafts missing species onto
+its own plant mega-tree (Jin &amp; Qian 2022).</p>
+<div class="section level2">
+<h2 id="getting-a-phylogeny-with-get_tree">Getting a phylogeny with <code>get_tree()</code><a class="anchor" aria-label="anchor" href="#getting-a-phylogeny-with-get_tree"></a>
+</h2>
+<p>Each species list had 500 plant species already in the mega-trees
+plus 50, 500, 1,000, 2,000, 3,000, 5,000 species missing from them.
+Missing species were made-up species of genera in both mega-trees (90%,
+grafted at genus level) or of genera absent from both but of families in
+both (10%, grafted at family level), so every tool grafted every missing
+species. <code>rtrees</code> used its default plant mega-tree
+(<code><a href="https://rdrr.io/pkg/megatrees/man/tree_plant_otl.html" class="external-link">megatrees::tree_plant_otl</a></code>, 74,531 tips); V.PhyloMaker2
+0.1.0 used its default (<code>GBOTB.extended.TPL</code>, 74,529 tips)
+with scenario <code>S1</code>, which grafts species at the basal node of
+their genus or family as <code>scenario = "at_basal_node"</code> does in
+<code>rtrees</code>. Each list was timed 3 times, each tool in a fresh R
+session.</p>
+<div class="figure">
+<img src="speed_files/figure-html/get-tree-1.png" class="r-plt" alt="Time used to get a phylogeny, by the number of species missing from the mega-tree (median of the runs; the y-axis is on a log scale)." width="100%"><p class="caption">
+Time used to get a phylogeny, by the number of species missing from the
+mega-tree (median of the runs; the y-axis is on a log scale).
+</p>
+</div>
+<table style="width:100%;" class="table">
+<caption>Median time (seconds) by the number of missing
+species.</caption>
+<colgroup>
+<col width="29%">
+<col width="28%">
+<col width="5%">
+<col width="5%">
+<col width="7%">
+<col width="7%">
+<col width="7%">
+<col width="7%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Tool</th>
+<th align="left">Scenario</th>
+<th align="right">50</th>
+<th align="right">500</th>
+<th align="right">1000</th>
+<th align="right">2000</th>
+<th align="right">3000</th>
+<th align="right">5000</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">rtrees 2.1.0</td>
+<td align="left">at_basal_node</td>
+<td align="right">0.2</td>
+<td align="right">0.3</td>
+<td align="right">0.4</td>
+<td align="right">0.5</td>
+<td align="right">0.7</td>
+<td align="right">1.1</td>
+</tr>
+<tr class="even">
+<td align="left">rtrees 2.0.2</td>
+<td align="left">at_basal_node</td>
+<td align="right">0.3</td>
+<td align="right">0.5</td>
+<td align="right">0.7</td>
+<td align="right">1.2</td>
+<td align="right">1.7</td>
+<td align="right">2.8</td>
+</tr>
+<tr class="odd">
+<td align="left">V.PhyloMaker2 0.1.0</td>
+<td align="left">at_basal_node</td>
+<td align="right">13</td>
+<td align="right">32</td>
+<td align="right">51</td>
+<td align="right">89</td>
+<td align="right">132</td>
+<td align="right">208</td>
+</tr>
+<tr class="even">
+<td align="left">rtrees 2.1.0</td>
+<td align="left">random_below_basal</td>
+<td align="right">0.2</td>
+<td align="right">0.3</td>
+<td align="right">0.4</td>
+<td align="right">0.6</td>
+<td align="right">0.9</td>
+<td align="right">1.3</td>
+</tr>
+<tr class="odd">
+<td align="left">rtrees 2.0.2</td>
+<td align="left">random_below_basal</td>
+<td align="right">0.8</td>
+<td align="right">6.2</td>
+<td align="right">12</td>
+<td align="right">24</td>
+<td align="right">36</td>
+<td align="right">61</td>
+</tr>
+</tbody>
+</table>
+<p>With scenario <code>at_basal_node</code>, rtrees 2.1.0 grafted 5,000
+missing species in 1.1 seconds, compared with 2.8 seconds for rtrees
+2.0.2 and 208 seconds for V.PhyloMaker2 0.1.0. The gain is largest for
+<code>random_below_basal</code>: 1.3 seconds instead of 61 seconds. For
+50 missing species, both <code>rtrees</code> versions take less than a
+second, while V.PhyloMaker2 0.1.0 takes about 13 seconds.</p>
+<p>The results of rtrees 2.1.0 are the same as those of rtrees 2.0.2
+(with the same random seed for <code>random_below_basal</code>), apart
+from the bug fixes listed in its NEWS.</p>
+</div>
+<div class="section level2">
+<h2 id="preparing-a-mega-tree-with-add_root_info">Preparing a mega-tree with <code>add_root_info()</code><a class="anchor" aria-label="anchor" href="#preparing-a-mega-tree-with-add_root_info"></a>
+</h2>
+<p>A user-provided mega-tree needs to be prepared once with
+<code><a href="../reference/add_root_info.html">add_root_info()</a></code>, which finds the basal node of every genus
+and family.</p>
+<table class="table">
+<caption>Time (seconds) to prepare a whole mega-tree.</caption>
+<thead><tr class="header">
+<th align="left">Mega-tree</th>
+<th align="right">Tips</th>
+<th align="right">rtrees 2.1.0</th>
+<th align="right">rtrees 2.0.2</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">tree_fish_12k</td>
+<td align="right">11,638</td>
+<td align="right">0.3</td>
+<td align="right">4.1</td>
+</tr>
+<tr class="even">
+<td align="left">tree_plant_otl</td>
+<td align="right">74,531</td>
+<td align="right">0.7</td>
+<td align="right">57</td>
+</tr>
+</tbody>
+</table>
+<p>The tests were run on Apple M1 Pro, R version 4.6.0 (2026-04-24) on
+05 December 2026. The code is in <a href="https://github.com/daijiang/rtrees/blob/master/data-raw/speed_test.R" class="external-link"><code>data-raw/speed_test.R</code></a>
+on GitHub.</p>
+</div>
+<div class="section level2">
+<h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a>
+</h2>
+<p>Jin, Y., &amp; Qian, H. (2022). V.PhyloMaker2: An updated and
+enlarged R package that can generate very large phylogenies for vascular
+plants. <em>Plant Diversity</em>, 44(4), 335–339. <a href="https://doi.org/10.1016/j.pld.2022.05.005" class="external-link uri">https://doi.org/10.1016/j.pld.2022.05.005</a></p>
+</div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside>
 </div>
 
 
