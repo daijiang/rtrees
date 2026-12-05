@@ -10,38 +10,86 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  echo = FALSE
 )
-```
-
-Here, I compared the performance of `rtrees` (v1.0.0) and `V.PhyloMaker` (v0.1.0) (`V.PhyloMaker2` has almost the same speed as `V.PhyloMaker`, so no comparisons here). In most cases, `rtrees` is at least two times faster than `V.PhyloMaker` (Fig. below). For example, with 50 missing species to bind, the average time used by `rtrees` is 0.914 second while `V.PhyloMaker` took 13.6 seconds on average; with 5,000 missing species to bind, `rtrees` used 80.9 seconds on average while `V.PhyloMaker` used 187 seconds. In general, the time used by `rtrees` and `V.PhyloMaker` increased 15.6 and 34.8 seconds on average with 1,000 more missing species to be grafted, respectively. All tests were conducted on a 14' Macbook Pro with M1 pro chip.
-
-Some may not think it is a big difference. However, for me as a user, waiting for more than 10 seconds to have about 50 species grafted is not ideal. Also the accumulated time can be large if one is doing this multiple times (e.g., doing some simulations that require thousands of iterations).
-
-The R code used for the speed tests can be found [here](https://github.com/daijiang/rtrees_ms/blob/main/Rcode/speed_test.R).
-
-
-```{r, out.width='90%', fig.width=7, fig.height=5}
 library(ggplot2)
-speed_out = readRDS(system.file("extdata", "rtrees_speed_out.rds", package = "rtrees"))
-speed_out = dplyr::mutate(speed_out, n_sp_missing_k = n_sp_missing / 1000, time_s = time/1e9)
-# speed_lm = dplyr::group_by(speed_out, expr) |> 
-#   dplyr::do(broom::tidy(lm(time_s ~ n_sp_missing_k, data = .))) |> 
-#   dplyr::ungroup()
-ggplot(speed_out, aes(x = n_sp_missing_k, y = time_s, color = expr, group = expr)) +
-  geom_point() +
-  geom_smooth(method = "lm") +
-  labs(x = "Number of binding species (Thousand)",
-       y = "Time (Second)", color = NULL, group = NULL) +
-  scale_x_continuous(breaks = c(0.05, seq(0.5, 5, 0.5))) +
-  scale_y_continuous(breaks = c(0, 10, seq(25, 200, 25))) +
-  geom_text(x = 4, y = 30, label = "rtrees: y = 0.35+ 0.95x", inherit.aes = FALSE, color = "#F8766D") +
-  geom_text(x = 1.8, y = 150, label = "V.PhyloMaker2: y = 12.3 + 36.8x", inherit.aes = FALSE, color = "#00BFC4") +
-  theme(legend.position = "none") 
+speed <- readRDS(system.file("extdata", "rtrees_speed.rds", package = "rtrees"))
+gt <- speed$get_tree
+tools <- unique(gt$tool)
+new <- grep("^rtrees", tools, value = TRUE)
+new <- new[order(numeric_version(sub("rtrees ", "", new)), decreasing = TRUE)]
+old <- new[2]
+new <- new[1]
+vpm <- grep("PhyloMaker", tools, value = TRUE)
+med <- aggregate(time ~ tool + scenario + n_missing, data = gt, FUN = median)
+t_of <- function(tool, n, scenario = "at_basal_node") {
+  med$time[med$tool == tool & med$n_missing == n & med$scenario == scenario]
+}
+fmt <- function(x) ifelse(x < 10, formatC(x, format = "f", digits = 1),
+                          formatC(x, format = "f", digits = 0, big.mark = ","))
+n_max <- max(gt$n_missing)
+ri <- speed$add_root_info
+ri_t <- function(tool, tree) ri$time[ri$tool == tool & ri$tree == tree]
 ```
 
-Based on the figure above, the time used by `rtrees` (and other R packages such as `V.PhyloMaker` and `FishPhyloMaker`) increased linearly with the number of missing species. This is because of the sequential structure of the R `phylo` object, in which all tips and nodes of a phylogeny are labeled with continued integers. When a new node or tip needs to be inserted, all the numbers after the binding location need to be pushed one place after. Therefore, the binding of tips in an R `phylo` object is a sequential process, which cannot be conducted with parallel computing to take advantage of the multiple CPU cores a regular computer has nowadays. It is possible to speed it up by converting some core R code into C++. However, it takes a lot of effort to do this right. 
+How long does it take to get a phylogeny for a species list? This vignette compares `r new` with `r old` (the previous release, on CRAN) and with `r vpm`, which grafts missing species onto its own plant mega-tree (Jin & Qian 2022).
 
-Another potential resolution is to represent phylogenies in a non-sequential structure unlike `phylo` objects in R. One example is the [`treeman` package](https://github.com/DomBennett/treeman), which developed such a structure to perform tree manipulations. Because of the non-sequential structure (i.e., no continuous labeling of nodes and tips), it is possible to use parallel computing to process phylogenies. However, such a structure has not yet been adapted widely by the R community. Therefore, the infrastructure to support such a non-sequential structure in R is still missing, making it hard to use it here in `rtrees`. 
+## Getting a phylogeny with `get_tree()`
 
-Despite the limitations described above, `rtrees` is reasonably fast and user-friendly with informative messages. 
+Each species list had 500 plant species already in the mega-trees plus `r paste(format(sort(unique(gt$n_missing)), big.mark = ",", trim = TRUE), collapse = ", ")` species missing from them. Missing species were made-up species of genera in both mega-trees (90%, grafted at genus level) or of genera absent from both but of families in both (10%, grafted at family level), so every tool grafted every missing species. `rtrees` used its default plant mega-tree (`megatrees::tree_plant_otl`, 74,531 tips); `r vpm` used its default (`GBOTB.extended.TPL`, 74,529 tips) with scenario `S1`, which grafts species at the basal node of their genus or family as `scenario = "at_basal_node"` does in `rtrees`. Each list was timed `r max(gt$rep)` times, each tool in a fresh R session.
+
+```{r get-tree, fig.width=7, fig.height=4, out.width='100%', fig.cap="Time used to get a phylogeny, by the number of species missing from the mega-tree (median of the runs; the y-axis is on a log scale)."}
+med$scenario <- factor(med$scenario, c("at_basal_node", "random_below_basal"))
+med$tool <- factor(med$tool, c(new, old, vpm))
+gt$tool <- factor(gt$tool, c(new, old, vpm))
+ggplot(med, aes(n_missing, time, color = tool)) +
+  geom_line() +
+  geom_point() +
+  geom_point(data = gt, alpha = 0.3, size = 1) +
+  facet_wrap(~ scenario) +
+  scale_y_log10(breaks = c(0.1, 0.3, 1, 3, 10, 30, 100, 300),
+                labels = c("0.1", "0.3", "1", "3", "10", "30", "100", "300")) +
+  scale_x_continuous(labels = function(x) format(x, big.mark = ",", trim = TRUE)) +
+  labs(x = "Number of missing species grafted", y = "Time (seconds)", color = NULL) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
+```{r table}
+tab <- reshape(med[, c("tool", "scenario", "n_missing", "time")],
+               idvar = c("tool", "scenario"), timevar = "n_missing",
+               direction = "wide")
+names(tab) <- sub("time\\.", "", names(tab))
+tab <- tab[order(tab$scenario, -grepl(new, tab$tool, fixed = TRUE)), ]
+num <- !names(tab) %in% c("tool", "scenario")
+tab[num] <- lapply(tab[num], fmt)
+names(tab)[1:2] <- c("Tool", "Scenario")
+knitr::kable(tab, row.names = FALSE, align = c("l", "l", rep("r", sum(num))),
+             caption = "Median time (seconds) by the number of missing species.")
+```
+
+With scenario `at_basal_node`, `r new` grafted `r format(n_max, big.mark = ",")` missing species in `r fmt(t_of(new, n_max))` seconds, compared with `r fmt(t_of(old, n_max))` seconds for `r old` and `r fmt(t_of(vpm, n_max))` seconds for `r vpm`. The gain is largest for `random_below_basal`: `r fmt(t_of(new, n_max, "random_below_basal"))` seconds instead of `r fmt(t_of(old, n_max, "random_below_basal"))` seconds. For `r min(gt$n_missing)` missing species, both `rtrees` versions take less than a second, while `r vpm` takes about `r fmt(t_of(vpm, min(gt$n_missing)))` seconds.
+
+The results of `r new` are the same as those of `r old` (with the same random seed for `random_below_basal`), apart from the bug fixes listed in its NEWS.
+
+## Preparing a mega-tree with `add_root_info()`
+
+A user-provided mega-tree needs to be prepared once with `add_root_info()`, which finds the basal node of every genus and family.
+
+```{r root-info}
+ri_tab <- reshape(ri[, c("tool", "tree", "n_tips", "time")], idvar = c("tree", "n_tips"),
+                  timevar = "tool", direction = "wide")
+names(ri_tab) <- sub("time\\.", "", names(ri_tab))
+ri_tab$n_tips <- format(ri_tab$n_tips, big.mark = ",")
+ri_tab[c(new, old)] <- lapply(ri_tab[c(new, old)], fmt)
+knitr::kable(ri_tab[c("tree", "n_tips", new, old)], row.names = FALSE,
+             col.names = c("Mega-tree", "Tips", new, old), align = "lrrr",
+             caption = "Time (seconds) to prepare a whole mega-tree.")
+```
+
+The tests were run on `r speed$machine` on `r format(speed$date, "%d %B %Y")`. The code is in [`data-raw/speed_test.R`](https://github.com/daijiang/rtrees/blob/master/data-raw/speed_test.R) on GitHub.
+
+## Reference
+
+Jin, Y., & Qian, H. (2022). V.PhyloMaker2: An updated and enlarged R package that can generate very large phylogenies for vascular plants. *Plant Diversity*, 44(4), 335–339. <https://doi.org/10.1016/j.pld.2022.05.005>

@@ -10,3 +10,4 @@ inst/doc
 .claude
 src/*.o
 src/*.so
+data-raw/speed_test_lists.rds
