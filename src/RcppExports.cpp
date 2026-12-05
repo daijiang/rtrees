@@ -122,8 +122,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // mrca_groups_cpp
-List mrca_groups_cpp(IntegerMatrix edge, int n_tip, int n_node, List groups);
-RcppExport SEXP _rtrees_mrca_groups_cpp(SEXP edgeSEXP, SEXP n_tipSEXP, SEXP n_nodeSEXP, SEXP groupsSEXP) {
+List mrca_groups_cpp(IntegerMatrix edge, int n_tip, int n_node, List groups, bool peel_stray, double max_frac, int min_intruders, double intruder_ratio);
+RcppExport SEXP _rtrees_mrca_groups_cpp(SEXP edgeSEXP, SEXP n_tipSEXP, SEXP n_nodeSEXP, SEXP groupsSEXP, SEXP peel_straySEXP, SEXP max_fracSEXP, SEXP min_intrudersSEXP, SEXP intruder_ratioSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -131,7 +131,11 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type n_tip(n_tipSEXP);
     Rcpp::traits::input_parameter< int >::type n_node(n_nodeSEXP);
     Rcpp::traits::input_parameter< List >::type groups(groupsSEXP);
-    rcpp_result_gen = Rcpp::wrap(mrca_groups_cpp(edge, n_tip, n_node, groups));
+    Rcpp::traits::input_parameter< bool >::type peel_stray(peel_straySEXP);
+    Rcpp::traits::input_parameter< double >::type max_frac(max_fracSEXP);
+    Rcpp::traits::input_parameter< int >::type min_intruders(min_intrudersSEXP);
+    Rcpp::traits::input_parameter< double >::type intruder_ratio(intruder_ratioSEXP);
+    rcpp_result_gen = Rcpp::wrap(mrca_groups_cpp(edge, n_tip, n_node, groups, peel_stray, max_frac, min_intruders, intruder_ratio));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -145,7 +149,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rtrees_gt_set_eligible", (DL_FUNC) &_rtrees_gt_set_eligible, 2},
     {"_rtrees_gt_internal_offspring", (DL_FUNC) &_rtrees_gt_internal_offspring, 3},
     {"_rtrees_gt_export", (DL_FUNC) &_rtrees_gt_export, 1},
-    {"_rtrees_mrca_groups_cpp", (DL_FUNC) &_rtrees_mrca_groups_cpp, 4},
+    {"_rtrees_mrca_groups_cpp", (DL_FUNC) &_rtrees_mrca_groups_cpp, 8},
     {NULL, NULL, 0}
 };
 

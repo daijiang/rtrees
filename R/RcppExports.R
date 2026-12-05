@@ -33,7 +33,7 @@ gt_export <- function(ptr) {
     .Call(`_rtrees_gt_export`, ptr)
 }
 
-mrca_groups_cpp <- function(edge, n_tip, n_node, groups) {
-    .Call(`_rtrees_mrca_groups_cpp`, edge, n_tip, n_node, groups)
+mrca_groups_cpp <- function(edge, n_tip, n_node, groups, peel_stray = FALSE, max_frac = 0.01, min_intruders = 20L, intruder_ratio = 20.0) {
+    .Call(`_rtrees_mrca_groups_cpp`, edge, n_tip, n_node, groups, peel_stray, max_frac, min_intruders, intruder_ratio)
 }
 

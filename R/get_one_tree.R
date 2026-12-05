@@ -28,7 +28,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   # copy of a vector modified in place keeps that stale hash, so always start
   # from a fresh, attribute-free vector.
   tree$tip.label = drop_attr(enc2utf8(tree$tip.label))
-  tree_genus = unique(gsub("^([-A-Za-z]*)_.*$", "\\1", tree$tip.label))
+  tree_genus = unique(genus_of(tree$tip.label))
   
   sp_list = sp_list_df(unique(sp_list)) # remove duplication and prep genus, family
   sp_list$species = enc2utf8(sp_list$species)

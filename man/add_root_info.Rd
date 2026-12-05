@@ -10,7 +10,8 @@ add_root_info(
   process_all_tips = TRUE,
   genus_list = NULL,
   family_list = NULL,
-  show_warning = FALSE
+  show_warning = FALSE,
+  ignore_stray_tips = TRUE
 )
 }
 \arguments{
@@ -26,10 +27,25 @@ all genus the tips of the tree belong to.}
 \item{family_list}{An optinoal subset list of family to find root information.
 This should be for species that do not have co-genus in the tree.}
 
-\item{show_warning}{Whether to print warning information about non-monophyletic clades or not.}
+\item{show_warning}{Whether to print warning information about non-monophyletic clades
+(and about stray tips left out, see \code{ignore_stray_tips}) or not.}
+
+\item{ignore_stray_tips}{Whether to leave a few stray tips out when finding the basal
+node of a family. A tip of a family that sits deep among tips of other families
+(a homonym, a misclassified or a misplaced tip) makes the most recent common
+ancestor of the family, and thus where new species are grafted, far too old. If
+\code{TRUE} (the default), such tips are left out when at most 2 tips (or 1\% of the
+family's tips, if more) sit outside the clade holding all its other tips, and
+leaving them out removes at least 20 times as many tips of other groups from that
+clade. A small but genuine early-diverging lineage of the family is never left out,
+since it does not bring tips of other families into the clade. Genera are not
+affected: their basal node is always the most recent common ancestor of all their
+species.}
 }
 \value{
-A phylogeny with basal nodes information attached.
+A phylogeny with basal nodes information attached. When stray tips were
+left out, a data frame of them (columns family, tip) is the attribute \code{"stray_tips"}
+of \code{tree$genus_family_root}.
 }
 \description{
 Based on the classification of tips, find where is the basal and root node for

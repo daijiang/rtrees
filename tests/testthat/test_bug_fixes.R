@@ -391,3 +391,54 @@ test_that("add_root_info() basal nodes agree with castor MRCA", {
     expect_equal(gfr$basal_node[which(gfr$genus == g)], labels[m])
   }
 })
+
+# -----------------------------------------------------------------------
+# Intergeneric hybrids written "X_Nothogenus_epithet" were all parsed as a
+# genus called "X" (in tree_plant_otl: 14 tips from Apiaceae, Rosaceae,
+# Poaceae, orchids... with a basal node near the angiosperm root).
+# -----------------------------------------------------------------------
+
+test_that("hybrid signs are not parsed as a genus", {
+  sp = sp_list_df(c("X_Crataemespilus_gillotii", "×Agropogon_lutosus",
+                    "Helichrysum_X_selago", "Xylopia_aethiopica"))
+  expect_equal(sp$genus, c("Crataemespilus", "Agropogon", "Helichrysum", "Xylopia"))
+})
+
+# -----------------------------------------------------------------------
+# add_root_info(): a stray tip of a family (homonym, misclassified or
+# misplaced tip) sitting among many tips of another family made the
+# family's basal node far too old.
+# -----------------------------------------------------------------------
+
+# ultrametric caterpillar tree as a Newick string (no trailing ;) and its height
+caterpillar = function(labs) {
+  s = sprintf("(%s:1,%s:1)", labs[1], labs[2])
+  for (k in seq_along(labs)[-(1:2)]) s = sprintf("(%s:1,%s:%d)", s, labs[k], k - 1)
+  list(newick = s, height = length(labs) - 1)
+}
+
+test_that("stray tips are left out of a family's basal node, early lineages are not", {
+  a_main = caterpillar(paste0("Agen_sp", 1:8))
+  a_crown = sprintf("((Aearly_sp1:1,Aearly_sp2:1):%d,%s:1)", a_main$height, a_main$newick)
+  b = caterpillar(c(paste0("Bgen_sp", 1:24), "Astray_sp1"))
+  tr = ape::read.tree(text = sprintf("(%s:%d,%s:1);", a_crown, b$height + 1 - (a_main$height + 1), b$newick))
+  cls = data.frame(genus = c("Agen", "Aearly", "Astray", "Bgen"),
+                   family = c("Afam", "Afam", "Afam", "Bfam"))
+
+  gfr = add_root_info(tr, cls)$genus_family_root
+  a_mrca = ape::getMRCA(tr, c("Aearly_sp1", "Agen_sp1"))
+  labels = c(tr$tip.label, add_root_info(tr, cls)$node.label)
+  # basal node of Afam: crown of the A clade, early-diverging Aearly included
+  expect_equal(gfr$basal_node[which(gfr$family == "Afam" & is.na(gfr$genus))], labels[a_mrca])
+  expect_equal(attr(gfr, "stray_tips")$tip, "Astray_sp1")
+  expect_message(add_root_info(tr, cls, show_warning = TRUE), "Stray tips left out")
+
+  # switched off: the root, as before
+  gfr0 = add_root_info(tr, cls, ignore_stray_tips = FALSE)$genus_family_root
+  expect_equal(gfr0$basal_node[which(gfr0$family == "Afam" & is.na(gfr0$genus))],
+               labels[ape::Ntip(tr) + 1])
+  expect_null(attr(gfr0, "stray_tips"))
+  # genera are never affected
+  attr(gfr, "stray_tips") = NULL
+  expect_equal(gfr[!is.na(gfr$genus), ], gfr0[!is.na(gfr0$genus), ])
+})

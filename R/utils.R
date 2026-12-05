@@ -29,6 +29,15 @@ cap_first_letter <- function(x) {
   sub("^([a-z])", "\\U\\1", x, perl = TRUE)
 }
 
+# Genus of species names / tip labels "Genus_species...". Intergeneric
+# hybrids written with a leading hybrid sign ("X_Crataemespilus_grandiflora",
+# "\u00d7Crataemespilus_grandiflora") belong to the nothogenus, not to a
+# genus called "X".
+genus_of <- function(x) {
+  x <- sub("^([Xx]_|\u00d7_?)", "", x)
+  gsub("^([-A-Za-z]*)_.*$", "\\1", x)
+}
+
 # Return a character vector without attributes. fastmatch's `%fin%` caches a
 # hash table as an attribute of its table argument; that attribute survives
 # in-place modification (and copies), after which `%fin%` gives wrong answers.
@@ -89,7 +98,7 @@ sp_list_df <- function(sp_list, taxon) {
     sp_list <- unique(cap_first_letter(gsub(" +", "_", sp_list)))
     out <- tibble::tibble(
       species = sp_list,
-      genus = gsub("^([-A-Za-z]*)_.*$", "\\1", sp_list)
+      genus = genus_of(sp_list)
     )
     if (missing(taxon)) {
       return(out)
@@ -105,7 +114,7 @@ sp_list_df <- function(sp_list, taxon) {
         return(sp_list)
       }
     } else { # no genus column
-      sp_list$genus <- gsub("^([-A-Za-z]*)_.*$", "\\1", sp_list$species)
+      sp_list$genus <- genus_of(sp_list$species)
       if ("family" %in% names(sp_list) | missing(taxon)) { # already have family, nothing to do
         return(sp_list)
       }
@@ -167,13 +176,27 @@ sp_list_df <- function(sp_list, taxon) {
 #' @param genus_list An optinoal subset list of genus to find root information.
 #' @param family_list An optinoal subset list of family to find root information.
 #' This should be for species that do not have co-genus in the tree.
-#' @param show_warning Whether to print warning information about non-monophyletic clades or not.
-#' @return A phylogeny with basal nodes information attached.
+#' @param show_warning Whether to print warning information about non-monophyletic clades
+#' (and about stray tips left out, see `ignore_stray_tips`) or not.
+#' @param ignore_stray_tips Whether to leave a few stray tips out when finding the basal
+#' node of a family. A tip of a family that sits deep among tips of other families
+#' (a homonym, a misclassified or a misplaced tip) makes the most recent common
+#' ancestor of the family, and thus where new species are grafted, far too old. If
+#' `TRUE` (the default), such tips are left out when at most 2 tips (or 1% of the
+#' family's tips, if more) sit outside the clade holding all its other tips, and
+#' leaving them out removes at least 20 times as many tips of other groups from that
+#' clade. A small but genuine early-diverging lineage of the family is never left out,
+#' since it does not bring tips of other families into the clade. Genera are not
+#' affected: their basal node is always the most recent common ancestor of all their
+#' species.
+#' @return A phylogeny with basal nodes information attached. When stray tips were
+#' left out, a data frame of them (columns family, tip) is the attribute `"stray_tips"`
+#' of `tree$genus_family_root`.
 #' @export
 #'
 add_root_info <- function(tree, classification, process_all_tips = TRUE,
                           genus_list = NULL, family_list = NULL,
-                          show_warning = FALSE) {
+                          show_warning = FALSE, ignore_stray_tips = TRUE) {
   if (is.null(tree$node.label)) {
     tree$node.label <- paste0("N", 1:ape::Nnode(tree))
   }
@@ -186,7 +209,7 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
   }
   tips <- tibble::tibble(
     species = tree$tip.label,
-    genus = gsub("^([-A-Za-z]*)_.*$", "\\1", tree$tip.label)
+    genus = genus_of(tree$tip.label)
   )
 
   if (process_all_tips) {
@@ -280,6 +303,29 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
          paste(utils::head(target[n_in_group == 0L], 10), collapse = ", "))
   }
   mr <- mrca_groups_cpp(tree$edge, n_tip, tree$Nnode, groups)
+  stray_tips <- NULL
+  if (ignore_stray_tips && any(is_fam)) {
+    fam_i <- which(is_fam)
+    mr_fam <- mrca_groups_cpp(tree$edge, n_tip, tree$Nnode, groups[fam_i],
+                              peel_stray = TRUE)
+    mr$mrca[fam_i] <- mr_fam$mrca
+    mr$n_tips_below[fam_i] <- mr_fam$n_tips_below
+    n_stray <- lengths(mr_fam$stray)
+    n_in_group[fam_i] <- n_in_group[fam_i] - n_stray
+    if (any(n_stray > 0)) {
+      stray_tips <- data.frame(
+        family = rep(target[fam_i], n_stray),
+        tip = tree$tip.label[unlist(mr_fam$stray)],
+        stringsAsFactors = FALSE
+      )
+      if (show_warning) {
+        for (f in unique(stray_tips$family)) {
+          message("Stray tips left out of the basal node of family ", f, ": ",
+                  paste(stray_tips$tip[stray_tips$family == f], collapse = ", "))
+        }
+      }
+    }
+  }
   # parent node of every node; the root is its own parent
   parent_of <- integer(n_tip + tree$Nnode)
   parent_of[tree$edge[, 2]] <- tree$edge[, 1]
@@ -317,6 +363,7 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
     "root_node", "root_time", "n_genus", "n_spp", "only_sp"
   )]
 
+  if (!is.null(stray_tips)) attr(gf_summ3, "stray_tips") <- stray_tips
   tree$genus_family_root <- gf_summ3
 
   tree

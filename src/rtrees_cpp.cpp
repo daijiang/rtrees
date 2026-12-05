@@ -476,66 +476,138 @@ List gt_export(SEXP ptr) {
 // the number of tips below that MRCA.  Uses the fact that the MRCA of a set
 // is the MRCA of its first and last members in preorder.  O(n) set-up, then
 // O(group size + depth) per group.
+//
+// With peel_stray = TRUE, a group whose MRCA is pulled deep by a few stray
+// tips (tips sitting among many tips of other groups, e.g. a homonym or a
+// misplaced tip) has them left out, repeatedly: at the current MRCA, if one
+// child clade holds all but r of the group's tips, with
+//   r <= max(2, floor(max_frac * group size))   (counted over all rounds),
+//   that child holding >= 2 of the group's tips, and
+//   leaving the other r tips out removes >= max(min_intruders,
+//   intruder_ratio * r) tips of other groups from the clade,
+// those r tips are left out and the MRCA of the rest is used.  A small but
+// genuine sister lineage (e.g. Apostasia in Orchidaceae) is kept, as leaving
+// it out removes no other-group tips.
 
-// [[Rcpp::export]]
-List mrca_groups_cpp(IntegerMatrix edge, int n_tip, int n_node, List groups) {
+struct TreeIndex {
+  int n, n_tip, root;
+  std::vector<int> par, depth, pre, last, ntips, kids, start;
+};
+
+static TreeIndex build_index(const IntegerMatrix& edge, int n_tip, int n_node) {
+  TreeIndex ix;
   const int n = n_tip + n_node;
   const int ne = edge.nrow();
-  std::vector<int> par(n + 1, 0);
+  ix.n = n; ix.n_tip = n_tip; ix.root = n_tip + 1;
+  ix.par.assign(n + 1, 0);
   std::vector<int> n_child(n + 2, 0);
   for (int e = 0; e < ne; e++) {
     int a = edge(e, 0), b = edge(e, 1);
     if (a < 1 || a > n || b < 1 || b > n) stop("invalid edge matrix");
-    par[b] = a;
+    ix.par[b] = a;
     n_child[a]++;
   }
-  // CSR children
-  std::vector<int> start(n + 2, 0);
-  for (int v = 1; v <= n; v++) start[v + 1] = start[v] + n_child[v];
-  std::vector<int> fill(start.begin(), start.end());
-  std::vector<int> kids(ne);
-  for (int e = 0; e < ne; e++) kids[fill[edge(e, 0)]++] = edge(e, 1);
+  ix.start.assign(n + 2, 0);
+  for (int v = 1; v <= n; v++) ix.start[v + 1] = ix.start[v] + n_child[v];
+  std::vector<int> fill(ix.start.begin(), ix.start.end());
+  ix.kids.assign(ne, 0);
+  for (int e = 0; e < ne; e++) ix.kids[fill[edge(e, 0)]++] = edge(e, 1);
 
-  const int root = n_tip + 1;
-  std::vector<int> pre(n + 1, -1), depth(n + 1, 0), ntips(n + 1, 0);
+  ix.pre.assign(n + 1, -1); ix.depth.assign(n + 1, 0);
+  ix.ntips.assign(n + 1, 0); ix.last.assign(n + 1, 0);
   std::vector<int> order;
   order.reserve(n);
-  std::vector<int> stack(1, root);
+  std::vector<int> stack(1, ix.root);
   while (!stack.empty()) {
     int v = stack.back(); stack.pop_back();
-    pre[v] = (int)order.size();
+    ix.pre[v] = (int)order.size();
     order.push_back(v);
-    for (int k = start[v + 1] - 1; k >= start[v]; k--) {
-      int c = kids[k];
-      depth[c] = depth[v] + 1;
+    for (int k = ix.start[v + 1] - 1; k >= ix.start[v]; k--) {
+      int c = ix.kids[k];
+      ix.depth[c] = ix.depth[v] + 1;
       stack.push_back(c);
     }
   }
   if ((int)order.size() != n) stop("tree is not connected or not rooted at Ntip + 1");
+  // last[v]: largest preorder position in the subtree of v
   for (int k = n - 1; k >= 0; k--) {
     int v = order[k];
-    if (v <= n_tip) ntips[v] = 1;
-    if (v != root) ntips[par[v]] += ntips[v];
-  }
-
-  const int G = groups.size();
-  IntegerVector mrca(G), below(G);
-  for (int g = 0; g < G; g++) {
-    IntegerVector tips = groups[g];
-    int lo = -1, hi = -1;
-    for (int k = 0; k < tips.size(); k++) {
-      int t = tips[k];
-      if (t == NA_INTEGER || t < 1 || t > n) continue;
-      if (lo < 0 || pre[t] < pre[lo]) lo = t;
-      if (hi < 0 || pre[t] > pre[hi]) hi = t;
+    if (v <= n_tip) ix.ntips[v] = 1;
+    if (ix.last[v] < ix.pre[v]) ix.last[v] = ix.pre[v];
+    if (v != ix.root) {
+      ix.ntips[ix.par[v]] += ix.ntips[v];
+      if (ix.last[ix.par[v]] < ix.last[v]) ix.last[ix.par[v]] = ix.last[v];
     }
-    if (lo < 0) { mrca[g] = NA_INTEGER; below[g] = NA_INTEGER; continue; }
-    int a = lo, b = hi;
-    while (depth[a] > depth[b]) a = par[a];
-    while (depth[b] > depth[a]) b = par[b];
-    while (a != b) { a = par[a]; b = par[b]; }
-    mrca[g] = a;
-    below[g] = ntips[a];
   }
-  return List::create(Named("mrca") = mrca, Named("n_tips_below") = below);
+  return ix;
+}
+
+static int lca_of(const TreeIndex& ix, const std::vector<int>& tips) {
+  int lo = -1, hi = -1;
+  for (size_t k = 0; k < tips.size(); k++) {
+    int t = tips[k];
+    if (lo < 0 || ix.pre[t] < ix.pre[lo]) lo = t;
+    if (hi < 0 || ix.pre[t] > ix.pre[hi]) hi = t;
+  }
+  if (lo < 0) return NA_INTEGER;
+  int a = lo, b = hi;
+  while (ix.depth[a] > ix.depth[b]) a = ix.par[a];
+  while (ix.depth[b] > ix.depth[a]) b = ix.par[b];
+  while (a != b) { a = ix.par[a]; b = ix.par[b]; }
+  return a;
+}
+
+static inline bool below(const TreeIndex& ix, int t, int v) {
+  return ix.pre[t] >= ix.pre[v] && ix.pre[t] <= ix.last[v];
+}
+
+// [[Rcpp::export]]
+List mrca_groups_cpp(IntegerMatrix edge, int n_tip, int n_node, List groups,
+                     bool peel_stray = false, double max_frac = 0.01,
+                     int min_intruders = 20, double intruder_ratio = 20.0) {
+  const TreeIndex ix = build_index(edge, n_tip, n_node);
+  const int n = ix.n;
+  const int G = groups.size();
+  IntegerVector mrca(G), n_below(G);
+  List stray(G);
+  for (int g = 0; g < G; g++) {
+    IntegerVector tv = groups[g];
+    std::vector<int> S;
+    S.reserve(tv.size());
+    for (int k = 0; k < tv.size(); k++) {
+      int t = tv[k];
+      if (t != NA_INTEGER && t >= 1 && t <= n) S.push_back(t);
+    }
+    std::vector<int> out;
+    int v = lca_of(ix, S);
+    if (v != NA_INTEGER && peel_stray) {
+      const int n0 = (int)S.size();
+      const int max_out = std::max(2, (int)std::floor(max_frac * n0));
+      while ((int)S.size() >= 3 && ix.ntips[v] > (int)S.size()) {
+        // the child clade of v holding most of the group's tips
+        int best = -1, best_cnt = -1;
+        for (int k = ix.start[v]; k < ix.start[v + 1]; k++) {
+          int c = ix.kids[k], cnt = 0;
+          for (size_t j = 0; j < S.size(); j++) cnt += below(ix, S[j], c);
+          if (cnt > best_cnt) { best_cnt = cnt; best = c; }
+        }
+        const int r = (int)S.size() - best_cnt;
+        const int intruders = (ix.ntips[v] - (int)S.size()) - (ix.ntips[best] - best_cnt);
+        if (best_cnt < 2 || (int)out.size() + r > max_out ||
+            intruders < std::max((double)min_intruders, intruder_ratio * r)) break;
+        std::vector<int> keep;
+        keep.reserve(best_cnt);
+        for (size_t j = 0; j < S.size(); j++) {
+          if (below(ix, S[j], best)) keep.push_back(S[j]); else out.push_back(S[j]);
+        }
+        S.swap(keep);
+        v = lca_of(ix, S);
+      }
+    }
+    mrca[g] = v;
+    n_below[g] = (v == NA_INTEGER) ? NA_INTEGER : ix.ntips[v];
+    stray[g] = wrap(out);
+  }
+  return List::create(Named("mrca") = mrca, Named("n_tips_below") = n_below,
+                      Named("stray") = stray);
 }

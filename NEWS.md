@@ -10,6 +10,19 @@
   set `mc_cores` higher only for many trees or long species lists, e.g.
   `mc_cores = parallelly::availableCores() - 2`.
 
+## Grafting at family level
+
+* `add_root_info()` gains `ignore_stray_tips = TRUE`: a few stray tips of a
+  family (homonyms, misclassified or misplaced tips) that sit among many tips
+  of other families are left out when finding the family's basal node, which
+  they made far too old. For example, in the plant mega-trees the Rosaceae
+  basal node moved from 123.7 to 94.6 Ma (*Nuttallia rhizomata*, a Loasaceae
+  homonym) and Aquifoliaceae from 144.4 to 17.3 Ma (a misplaced *Ilex* tip).
+  Small early-diverging lineages of a family are never left out, and genera
+  are not affected. The tips left out are in the `"stray_tips"` attribute of
+  `genus_family_root`; set `ignore_stray_tips = FALSE` for the former behaviour.
+  The plant mega-trees of 'megatrees' 1.0.4 were rebuilt this way.
+
 ## Speed
 
 Apart from the bug fixes below, results are identical to rtrees 2.0.3,
@@ -34,6 +47,10 @@ including `random_below_basal` with the same random seed.
 * `get_tree()` returns a `multiPhylo` (not `NULL`) for a list of one tree.
 * `get_one_tree()` works without `taxon`, which is now optional as documented.
 * `get_tree()` restores the user's `future` plan when it ran in parallel.
+* Intergeneric hybrids written `X_Nothogenus_epithet` (or `×Nothogenus_...`)
+  belong to their nothogenus. They were all read as one genus "X": in
+  `tree_plant_otl`, 14 hybrids from different families formed a genus "X"
+  placed in Orchidaceae, with a basal node near the angiosperm root.
 
 ## Other changes
 
