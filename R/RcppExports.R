@@ -5,11 +5,35 @@ bind_tip_core_cpp <- function(parent, node, branch_length, label, is_tip, where,
     .Call(`_rtrees_bind_tip_core_cpp`, parent, node, branch_length, label, is_tip, where, tip_label, node_label_str, frac, new_node_above, node_height)
 }
 
-graft_all_cpp <- function(parent0, node0, bl0, label0, is_tip0, where_labels, new_tip_labels, new_node_labels, fracs, above_flags, node_heights_vec) {
-    .Call(`_rtrees_graft_all_cpp`, parent0, node0, bl0, label0, is_tip0, where_labels, new_tip_labels, new_node_labels, fracs, above_flags, node_heights_vec)
+gt_new <- function(parent, branch_length, label, n_tip) {
+    .Call(`_rtrees_gt_new`, parent, branch_length, label, n_tip)
 }
 
-fast_internal_offspring_cpp <- function(parent, node, is_tip, root_node) {
-    .Call(`_rtrees_fast_internal_offspring_cpp`, parent, node, is_tip, root_node)
+gt_graft <- function(ptr, where, tip_label, node_label, frac, new_node_above, node_height) {
+    .Call(`_rtrees_gt_graft`, ptr, where, tip_label, node_label, frac, new_node_above, node_height)
+}
+
+gt_row <- function(ptr, label) {
+    .Call(`_rtrees_gt_row`, ptr, label)
+}
+
+gt_info <- function(ptr, row) {
+    .Call(`_rtrees_gt_info`, ptr, row)
+}
+
+gt_set_eligible <- function(ptr, labels) {
+    invisible(.Call(`_rtrees_gt_set_eligible`, ptr, labels))
+}
+
+gt_internal_offspring <- function(ptr, where, eligible_only = FALSE) {
+    .Call(`_rtrees_gt_internal_offspring`, ptr, where, eligible_only)
+}
+
+gt_export <- function(ptr) {
+    .Call(`_rtrees_gt_export`, ptr)
+}
+
+mrca_groups_cpp <- function(edge, n_tip, n_node, groups) {
+    .Call(`_rtrees_mrca_groups_cpp`, edge, n_tip, n_node, groups)
 }
 

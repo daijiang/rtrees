@@ -29,39 +29,12 @@ cap_first_letter <- function(x) {
   sub("^([a-z])", "\\U\\1", x, perl = TRUE)
 }
 
-# BFS to find the max tip node-number among all descendants of root_node.
-# Avoids converting the whole table to a phylo object on every bind_tip call.
-fast_max_tip <- function(parent_vec, node_vec, is_tip_vec, root_node) {
-  non_root <- which(parent_vec != node_vec)
-  children <- split(non_root, parent_vec[non_root])
-  frontier <- as.character(root_node)
-  max_tip  <- 0L
-  while (length(frontier) > 0L) {
-    ch_idx <- unlist(children[frontier], use.names = FALSE)
-    if (!length(ch_idx)) break
-    is_tip    <- is_tip_vec[ch_idx]
-    tip_nodes <- node_vec[ch_idx][is_tip]
-    if (length(tip_nodes)) max_tip <- max(max_tip, max(tip_nodes))
-    frontier <- as.character(node_vec[ch_idx][!is_tip])
-  }
-  max_tip
-}
-
-# BFS returning row indices of all internal-node descendants of root_node.
-# Replaces tidytree::offspring() in random_below_basal sampling.
-fast_internal_offspring <- function(parent_vec, node_vec, is_tip_vec, root_node) {
-  non_root <- which(parent_vec != node_vec)
-  children <- split(non_root, parent_vec[non_root])
-  frontier   <- as.character(root_node)
-  result_idx <- integer(0)
-  while (length(frontier) > 0L) {
-    ch_idx <- unlist(children[frontier], use.names = FALSE)
-    if (!length(ch_idx)) break
-    is_tip     <- is_tip_vec[ch_idx]
-    result_idx <- c(result_idx, ch_idx[!is_tip])
-    frontier   <- as.character(node_vec[ch_idx][!is_tip])
-  }
-  result_idx
+# Return a character vector without attributes. fastmatch's `%fin%` caches a
+# hash table as an attribute of its table argument; that attribute survives
+# in-place modification (and copies), after which `%fin%` gives wrong answers.
+drop_attr <- function(x) {
+  attributes(x) <- NULL
+  x
 }
 
 if (getRversion() >= "2.15.1") {
@@ -284,54 +257,51 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
 
   gf_summ$grp <- 1:nrow(gf_summ)
 
-  find_root <- function(xdf, tips, tree_df, show_warning) {
-    target <- xdf$genus
-    if (fam <- is.na(target)) target <- xdf$family
-    sp_names <- if (fam) tips$species[tips$family == target] else tips$species[tips$genus == target]
-    sp_names <- sp_names[!is.na(sp_names)]
+  # MRCA of every genus / family in one pass over the tree (C++), instead of
+  # one whole-tree traversal per group.
+  n_tip <- ape::Ntip(tree)
+  all_labels <- c(tree$tip.label, tree$node.label)
+  tip_num <- match(tips$species, tree$tip.label)
+  is_fam <- is.na(gf_summ$genus)
+  target <- ifelse(is_fam, gf_summ$family, gf_summ$genus)
+  by_genus <- split(tip_num, factor(tips$genus, exclude = NA))
+  by_family <- if ("family" %in% names(tips)) {
+    split(tip_num, factor(tips$family, exclude = NA))
+  } else {
+    list()
+  }
+  groups <- lapply(seq_len(nrow(gf_summ)), function(i) {
+    g <- if (is_fam[i]) by_family[[target[i]]] else by_genus[[target[i]]]
+    unique(g[!is.na(g)])
+  })
+  n_in_group <- lengths(groups)
+  if (any(n_in_group == 0L)) {
+    stop("No tips found in the tree for: ",
+         paste(utils::head(target[n_in_group == 0L], 10), collapse = ", "))
+  }
+  mr <- mrca_groups_cpp(tree$edge, n_tip, tree$Nnode, groups)
+  # parent node of every node; the root is its own parent
+  parent_of <- integer(n_tip + tree$Nnode)
+  parent_of[tree$edge[, 2]] <- tree$edge[, 1]
+  parent_of[n_tip + 1L] <- n_tip + 1L
 
-    if (length(sp_names) == 1) {
-      # Single species: its immediate parent is the basal (and root) node for the group.
-      tip_row  <- tree_df[tree_df$label %fin% sp_names, ]
-      root_row <- tree_df[tree_df$node == tip_row$parent, ]
-      return(tibble::tibble(
-        basal_node = root_row$label,
-        root_node  = root_row$label,
-        only_sp    = sp_names
-      ))
+  single <- n_in_group == 1L
+  # a single species: its parent is both the basal and the root node
+  basal_num <- ifelse(single, parent_of[mr$mrca], mr$mrca)
+  root_num <- ifelse(single, basal_num, parent_of[basal_num])
+
+  if (show_warning) {
+    non_mono <- which(!single & mr$n_tips_below != n_in_group)
+    for (i in non_mono) {
+      message("Caution: Species in ", if (is_fam[i]) "family" else "genus", " ",
+              target[i], " do not form a monophyletic clade.")
     }
-
-    # Multiple species: castor's C++ MRCA is ~10x faster than tidytree::MRCA on tbl_tree.
-    # `tree` is the phylo object from the enclosing add_root_info() scope.
-    mrca_num <- castor::get_mrca_of_set(tree, sp_names)
-    mrca_row <- tree_df[tree_df$node == mrca_num, ]
-
-    if (show_warning) {
-      descts <- tidytree::offspring(tree_df, mrca_row$node, tiponly = TRUE)$label
-      if (!setequal(sp_names, descts)) {
-        message("Caution: Species in ", if (fam) "family" else "genus", " ", target,
-                " do not form a monophyletic clade.")
-      }
-    }
-
-    if (mrca_row$parent == mrca_row$node) {
-      root_row <- mrca_row
-    } else {
-      root_row <- tree_df[tree_df$node == mrca_row$parent, ]
-    }
-
-    tibble::tibble(
-      basal_node = mrca_row$label,
-      root_node  = root_row$label,
-      only_sp    = NA_character_
-    )
   }
 
-  # this takes time
-  tree_df <- tidytree::as_tibble(tree)
-  gf_summ2 <- dplyr::bind_rows(
-    lapply(seq_len(nrow(gf_summ)), function(i)
-      find_root(gf_summ[i, ], tips, tree_df, show_warning))
+  gf_summ2 <- tibble::tibble(
+    basal_node = all_labels[basal_num],
+    root_node = all_labels[root_num],
+    only_sp = ifelse(single, tree$tip.label[mr$mrca], NA_character_)
   )
   gf_summ2$grp <- seq_len(nrow(gf_summ))
 
@@ -407,8 +377,8 @@ create_progress_bar <- function(name = "text", ...) {
 }
 
 
-# Fast conversion from phylo to the 5-column list used by graft_all_cpp and
-# bind_tip_core_cpp.  Avoids all tidytree/dplyr overhead of as_tibble.
+# Fast conversion from phylo to the 5-column list used by gt_new() and
+# bind_tip_core_cpp().  Avoids all tidytree/dplyr overhead of as_tibble.
 phylo_to_vecs <- function(tree) {
   n_tips  <- ape::Ntip(tree)
   n_nodes <- ape::Nnode(tree)
@@ -435,6 +405,26 @@ phylo_to_vecs <- function(tree) {
        branch.length = bl_vec,
        label        = label_vec,
        is_tip       = is_tip_vec)
+}
+
+# Build a phylo from the node-ordered columns returned by gt_export(); the same
+# result as tidytree::as.phylo() on the equivalent tbl_tree, without the
+# tbl_tree validation and dplyr overhead.
+vecs_to_phylo <- function(x) {
+  i <- which(x$parent != x$node)
+  edge <- cbind(parent = x$parent[i], node = x$node[i])
+  phylo <- list(
+    edge = edge,
+    edge.length = x$branch.length[i],
+    tip.label = as.character(x$label[x$is_tip])
+  )
+  node.label <- as.character(x$label[!x$is_tip])
+  if (!all(is.na(node.label))) {
+    phylo$node.label <- node.label
+  }
+  phylo$Nnode <- sum(!x$is_tip)
+  class(phylo) <- "phylo"
+  phylo
 }
 
 ## original contributed by Bradley Jones and modified by Guangchuang Yu

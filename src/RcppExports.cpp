@@ -31,46 +31,121 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// graft_all_cpp
-List graft_all_cpp(IntegerVector parent0, IntegerVector node0, NumericVector bl0, CharacterVector label0, LogicalVector is_tip0, CharacterVector where_labels, CharacterVector new_tip_labels, CharacterVector new_node_labels, NumericVector fracs, LogicalVector above_flags, NumericVector node_heights_vec);
-RcppExport SEXP _rtrees_graft_all_cpp(SEXP parent0SEXP, SEXP node0SEXP, SEXP bl0SEXP, SEXP label0SEXP, SEXP is_tip0SEXP, SEXP where_labelsSEXP, SEXP new_tip_labelsSEXP, SEXP new_node_labelsSEXP, SEXP fracsSEXP, SEXP above_flagsSEXP, SEXP node_heights_vecSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< IntegerVector >::type parent0(parent0SEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type node0(node0SEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type bl0(bl0SEXP);
-    Rcpp::traits::input_parameter< CharacterVector >::type label0(label0SEXP);
-    Rcpp::traits::input_parameter< LogicalVector >::type is_tip0(is_tip0SEXP);
-    Rcpp::traits::input_parameter< CharacterVector >::type where_labels(where_labelsSEXP);
-    Rcpp::traits::input_parameter< CharacterVector >::type new_tip_labels(new_tip_labelsSEXP);
-    Rcpp::traits::input_parameter< CharacterVector >::type new_node_labels(new_node_labelsSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type fracs(fracsSEXP);
-    Rcpp::traits::input_parameter< LogicalVector >::type above_flags(above_flagsSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type node_heights_vec(node_heights_vecSEXP);
-    rcpp_result_gen = Rcpp::wrap(graft_all_cpp(parent0, node0, bl0, label0, is_tip0, where_labels, new_tip_labels, new_node_labels, fracs, above_flags, node_heights_vec));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fast_internal_offspring_cpp
-IntegerVector fast_internal_offspring_cpp(IntegerVector parent, IntegerVector node, LogicalVector is_tip, int root_node);
-RcppExport SEXP _rtrees_fast_internal_offspring_cpp(SEXP parentSEXP, SEXP nodeSEXP, SEXP is_tipSEXP, SEXP root_nodeSEXP) {
+// gt_new
+SEXP gt_new(IntegerVector parent, NumericVector branch_length, CharacterVector label, int n_tip);
+RcppExport SEXP _rtrees_gt_new(SEXP parentSEXP, SEXP branch_lengthSEXP, SEXP labelSEXP, SEXP n_tipSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< IntegerVector >::type parent(parentSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type node(nodeSEXP);
-    Rcpp::traits::input_parameter< LogicalVector >::type is_tip(is_tipSEXP);
-    Rcpp::traits::input_parameter< int >::type root_node(root_nodeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_internal_offspring_cpp(parent, node, is_tip, root_node));
+    Rcpp::traits::input_parameter< NumericVector >::type branch_length(branch_lengthSEXP);
+    Rcpp::traits::input_parameter< CharacterVector >::type label(labelSEXP);
+    Rcpp::traits::input_parameter< int >::type n_tip(n_tipSEXP);
+    rcpp_result_gen = Rcpp::wrap(gt_new(parent, branch_length, label, n_tip));
+    return rcpp_result_gen;
+END_RCPP
+}
+// gt_graft
+IntegerVector gt_graft(SEXP ptr, std::string where, std::string tip_label, std::string node_label, double frac, bool new_node_above, double node_height);
+RcppExport SEXP _rtrees_gt_graft(SEXP ptrSEXP, SEXP whereSEXP, SEXP tip_labelSEXP, SEXP node_labelSEXP, SEXP fracSEXP, SEXP new_node_aboveSEXP, SEXP node_heightSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< std::string >::type where(whereSEXP);
+    Rcpp::traits::input_parameter< std::string >::type tip_label(tip_labelSEXP);
+    Rcpp::traits::input_parameter< std::string >::type node_label(node_labelSEXP);
+    Rcpp::traits::input_parameter< double >::type frac(fracSEXP);
+    Rcpp::traits::input_parameter< bool >::type new_node_above(new_node_aboveSEXP);
+    Rcpp::traits::input_parameter< double >::type node_height(node_heightSEXP);
+    rcpp_result_gen = Rcpp::wrap(gt_graft(ptr, where, tip_label, node_label, frac, new_node_above, node_height));
+    return rcpp_result_gen;
+END_RCPP
+}
+// gt_row
+int gt_row(SEXP ptr, std::string label);
+RcppExport SEXP _rtrees_gt_row(SEXP ptrSEXP, SEXP labelSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< std::string >::type label(labelSEXP);
+    rcpp_result_gen = Rcpp::wrap(gt_row(ptr, label));
+    return rcpp_result_gen;
+END_RCPP
+}
+// gt_info
+List gt_info(SEXP ptr, int row);
+RcppExport SEXP _rtrees_gt_info(SEXP ptrSEXP, SEXP rowSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< int >::type row(rowSEXP);
+    rcpp_result_gen = Rcpp::wrap(gt_info(ptr, row));
+    return rcpp_result_gen;
+END_RCPP
+}
+// gt_set_eligible
+void gt_set_eligible(SEXP ptr, CharacterVector labels);
+RcppExport SEXP _rtrees_gt_set_eligible(SEXP ptrSEXP, SEXP labelsSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< CharacterVector >::type labels(labelsSEXP);
+    gt_set_eligible(ptr, labels);
+    return R_NilValue;
+END_RCPP
+}
+// gt_internal_offspring
+List gt_internal_offspring(SEXP ptr, std::string where, bool eligible_only);
+RcppExport SEXP _rtrees_gt_internal_offspring(SEXP ptrSEXP, SEXP whereSEXP, SEXP eligible_onlySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< std::string >::type where(whereSEXP);
+    Rcpp::traits::input_parameter< bool >::type eligible_only(eligible_onlySEXP);
+    rcpp_result_gen = Rcpp::wrap(gt_internal_offspring(ptr, where, eligible_only));
+    return rcpp_result_gen;
+END_RCPP
+}
+// gt_export
+List gt_export(SEXP ptr);
+RcppExport SEXP _rtrees_gt_export(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(gt_export(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// mrca_groups_cpp
+List mrca_groups_cpp(IntegerMatrix edge, int n_tip, int n_node, List groups);
+RcppExport SEXP _rtrees_mrca_groups_cpp(SEXP edgeSEXP, SEXP n_tipSEXP, SEXP n_nodeSEXP, SEXP groupsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerMatrix >::type edge(edgeSEXP);
+    Rcpp::traits::input_parameter< int >::type n_tip(n_tipSEXP);
+    Rcpp::traits::input_parameter< int >::type n_node(n_nodeSEXP);
+    Rcpp::traits::input_parameter< List >::type groups(groupsSEXP);
+    rcpp_result_gen = Rcpp::wrap(mrca_groups_cpp(edge, n_tip, n_node, groups));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
     {"_rtrees_bind_tip_core_cpp", (DL_FUNC) &_rtrees_bind_tip_core_cpp, 11},
-    {"_rtrees_graft_all_cpp", (DL_FUNC) &_rtrees_graft_all_cpp, 11},
-    {"_rtrees_fast_internal_offspring_cpp", (DL_FUNC) &_rtrees_fast_internal_offspring_cpp, 4},
+    {"_rtrees_gt_new", (DL_FUNC) &_rtrees_gt_new, 4},
+    {"_rtrees_gt_graft", (DL_FUNC) &_rtrees_gt_graft, 7},
+    {"_rtrees_gt_row", (DL_FUNC) &_rtrees_gt_row, 2},
+    {"_rtrees_gt_info", (DL_FUNC) &_rtrees_gt_info, 2},
+    {"_rtrees_gt_set_eligible", (DL_FUNC) &_rtrees_gt_set_eligible, 2},
+    {"_rtrees_gt_internal_offspring", (DL_FUNC) &_rtrees_gt_internal_offspring, 3},
+    {"_rtrees_gt_export", (DL_FUNC) &_rtrees_gt_export, 1},
+    {"_rtrees_mrca_groups_cpp", (DL_FUNC) &_rtrees_mrca_groups_cpp, 4},
     {NULL, NULL, 0}
 };
 

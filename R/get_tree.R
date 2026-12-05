@@ -53,7 +53,7 @@
 #' the same genus; `**` will be appended if it was grafted within the same family.
 #' @param tree_by_user Is the mega-tree provided by user? Default is `FALSE` but it will be automatically set to `TRUE` when the class of `tree` is
 #' `multiPhylo` since we don't provide any such mega-trees here.
-#' @param mc_cores Number of cores to parallel processing when `tree` is a list of large number of trees. The default is the number of available cores minus 2.
+#' @param mc_cores Number of cores for parallel processing when `tree` is a list of trees. The default, 1, processes the trees one after another; starting parallel workers takes a few seconds, so use more cores only for many trees or long species lists (e.g., `mc_cores = parallelly::availableCores() - 2`). The `future` plan in place before the call is restored when it returns.
 #' @param .progress Form of progress bar, default to be text.
 #' @param fish_tree Which fish tree do you want to use? If it is "timetree" (default), it will be the smaller time tree with 11638 species
 #' that all have sequence data; if it is "all-taxon", then it will be the 100 larger posterior phylogenies with 31516 soecues.
@@ -85,7 +85,7 @@ get_tree <- function(sp_list, tree, taxon = NULL,
                      scenario = c("at_basal_node", "random_below_basal"),
                      show_grafted = FALSE,
                      tree_by_user = FALSE,
-                     mc_cores = future::availableCores() - 2, .progress = "text",
+                     mc_cores = 1, .progress = "text",
                      fish_tree = c("timetree", "all-taxon"),
                      mammal_tree = c("vertlife", "phylacine"),
                      bee_tree = c("maximum-likelihood", "bootstrap"),
@@ -97,6 +97,11 @@ get_tree <- function(sp_list, tree, taxon = NULL,
     stop("Please specify at least a tree or a taxon group.")
   }
   if (missing(tree) & !is.null(taxon)) { # pick default tree
+    if (!taxon %in% rtrees::taxa_supported) {
+      stop("No default mega-tree for taxon '", taxon, "'. Supported taxa: ",
+           paste(rtrees::taxa_supported, collapse = ", "),
+           ". Otherwise, please provide your own mega-tree via `tree`.")
+    }
     if (taxon == "plant") {
       plant_tree <- match.arg(plant_tree)
       if (plant_tree == "tree_plant_otl") tree <- megatrees::tree_plant_otl
@@ -137,9 +142,9 @@ get_tree <- function(sp_list, tree, taxon = NULL,
     ))
   }
 
-  if ((inherits(tree, "multiPhylo") | inherits(tree, "list")) &
-    length(tree) > 1 &
-    inherits(tree[[1]], "phylo") # a list of multiple phylo
+  if ((inherits(tree, "multiPhylo") | inherits(tree, "list")) &&
+    length(tree) >= 1 &&
+    all(vapply(tree, inherits, logical(1), what = "phylo")) # a list of phylo
   ) {
     # if(.Platform$OS.type == "windows" & mc_cores > 1){
     #   warning("parallel does not work on Windows")
@@ -147,12 +152,14 @@ get_tree <- function(sp_list, tree, taxon = NULL,
 
     if (is.null(tree[[1]]$genus_family_root)) tree_by_user <- TRUE
 
-    if (mc_cores > 1) {
-      if (mc_cores > future::availableCores()) {
+    if (mc_cores > 1 && length(tree) > 1) {
+      if (mc_cores > parallelly::availableCores()) {
         message("The specified mc_cores is larger than what available")
-        mc_cores <- future::availableCores() - 1
+        mc_cores <- parallelly::availableCores() - 1
       }
-      future::plan(future::multisession, workers = mc_cores)
+      # restore the user's own future plan when done
+      old_plan <- future::plan(future::multisession, workers = mc_cores)
+      on.exit(future::plan(old_plan), add = TRUE)
       # run it once just to get the messages, not ideal but I did not find another way
       # to only show the message once yet.
       out0 <- rtrees::get_one_tree(sp_list,
@@ -173,9 +180,8 @@ get_tree <- function(sp_list, tree, taxon = NULL,
       }, .progress = TRUE, .options = furrr::furrr_options(seed = TRUE))
 
       # put the first generated phylogeny back and in order
-      out[[length(tree)]] <- out0
-      names(out)[length(tree)] <- names(tree)[1]
-      out <- c(out[length(tree)], out[-length(tree)])
+      out <- c(list(out0), out)
+      names(out) <- names(tree)
     } else {
       ## TO DO: test .progress issue with lapply()
       out <- lapply(tree, get_one_tree,
@@ -188,4 +194,6 @@ get_tree <- function(sp_list, tree, taxon = NULL,
     class(out) <- "multiPhylo"
     return(out)
   }
+
+  stop("`tree` must be a phylogeny ('phylo') or a list of phylogenies ('multiPhylo').")
 }

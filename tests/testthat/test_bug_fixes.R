@@ -161,7 +161,7 @@ test_that("get_graft_status returns correct structure", {
   expect_true(all(test_plant_list$species %in% gs$species))
   # status values must be from the known set
   valid_status = c("grafted at genus level", "grafted at family level",
-                   "exisiting species in the megatree",
+                   "existing species in the megatree",
                    "skipped as no co-family in the megatree")
   expect_true(all(gs$status %in% valid_status))
 })
@@ -223,7 +223,7 @@ test_that("graft_status agrees with the tip labels and covers every species", {
   expect_false(any(duplicated(gs$species)))
   # every tip the tree marks as grafted is recorded as grafted, and vice versa
   expect_equal(sum(grepl("\\*$", tt$tip.label)),
-               sum(gs$status != "exisiting species in the megatree"))
+               sum(gs$status != "existing species in the megatree"))
   expect_equal(gs$status[gs$species == "Novus_sp1"], "grafted at family level")
 })
 
@@ -271,4 +271,123 @@ test_that("species names with non-ASCII characters are marked as grafted", {
   expect_true(paste0(hybrid, "*") %in% tt$tip.label)
   gs = tt$graft_status
   expect_equal(gs$status[gs$species == hybrid], "grafted at genus level")
+})
+
+# -----------------------------------------------------------------------
+# A species missing from the tree takes the place of one of its subspecies
+# tips (genus_sp_subsp). The rename was made in place on tree$tip.label,
+# whose cached fastmatch hash could then go stale (depending on whether R
+# copied the vector): the renamed tip was ignored, the species was grafted a
+# second time and reported as grafted.
+# The prefix was also matched as a regex, so "Allium_sp." matched
+# "Allium_spx_...".
+# -----------------------------------------------------------------------
+
+test_that("a species takes the place of its subspecies tip instead of being grafted", {
+  tr = ape::read.tree(text = paste0(
+    "(((Rosa_setigera:3.4,Rosa_arkansana_sub1:3.4):5.0,Rosa_acicularis:8.4):2.0,",
+    "(Rubus_odoratus:4.0,Rubus_parviflorus:4.0):6.4);"))
+  tt = suppressMessages(suppressWarnings(
+    get_tree(c("Rosa_setigera", "Rosa_arkansana"), tree = tr, tree_by_user = TRUE)
+  ))
+  gs = tt$graft_status
+  expect_equal(gs$status[gs$species == "Rosa_arkansana"],
+               "existing species in the megatree")
+  # it is the former subspecies tip, so the original topology is kept
+  expect_equal(ape::cophenetic.phylo(tt)["Rosa_setigera", "Rosa_arkansana"], 6.8)
+})
+
+test_that("subspecies matching uses a literal prefix, not a regex", {
+  tr = ape::read.tree(text = paste0(
+    "((Allium_spx_y:1,Allium_cepa:1):1,Acer_rubrum:2);"))
+  tt = suppressMessages(suppressWarnings(
+    get_tree(c("Allium_sp.", "Acer_rubrum"), tree = tr, tree_by_user = TRUE)
+  ))
+  gs = tt$graft_status
+  expect_equal(gs$status[gs$species == "Allium_sp."], "grafted at genus level")
+})
+
+# -----------------------------------------------------------------------
+# close_genus on a user-provided tree: root information was computed only
+# for the species' own genera, so the close genus had none and the graft
+# failed with "wrong arguments for subsetting an environment".
+# -----------------------------------------------------------------------
+
+test_that("close_genus works with a user-provided tree", {
+  sp = tibble::tibble(
+    species = c("Rosa_setigera", "Rubus_odoratus", "Rubus_parviflorus", "Novus_sp1"),
+    genus = c("Rosa", "Rubus", "Rubus", "Novus"),
+    # the close genus is in another family than the one given for the species
+    family = c("Rosaceae", "Rosaceae", "Rosaceae", "Novaceae"),
+    close_genus = c(NA, NA, NA, "Rubus")
+  )
+  tt = suppressMessages(suppressWarnings(
+    get_tree(sp, tree = rosaceae_tree, tree_by_user = TRUE)
+  ))
+  expect_setequal(tt$tip.label, sp$species)
+  # grafted at the basal node of Rubus: equidistant from both Rubus species
+  d = ape::cophenetic.phylo(tt)
+  expect_equal(d["Novus_sp1", "Rubus_odoratus"], d["Novus_sp1", "Rubus_parviflorus"])
+  expect_lt(d["Novus_sp1", "Rubus_odoratus"], d["Novus_sp1", "Rosa_setigera"])
+})
+
+# -----------------------------------------------------------------------
+# Input handling in get_tree() / get_one_tree()
+# -----------------------------------------------------------------------
+
+test_that("a multiPhylo of length 1 returns a multiPhylo, not NULL", {
+  mp = c(rosaceae_tree)
+  class(mp) = "multiPhylo"
+  out = suppressMessages(suppressWarnings(
+    get_tree(c("Rosa_setigera", "Rosa_novus"), tree = mp, tree_by_user = TRUE)
+  ))
+  expect_s3_class(out, "multiPhylo")
+  expect_length(out, 1)
+})
+
+test_that("get_one_tree() works without `taxon`", {
+  tt = suppressMessages(suppressWarnings(
+    get_one_tree(c("Rosa_setigera", "Rosa_novus"), tree = rosaceae_tree,
+                 tree_by_user = TRUE)
+  ))
+  expect_setequal(tt$tip.label, c("Rosa_setigera", "Rosa_novus"))
+})
+
+test_that("informative errors for bad inputs", {
+  expect_error(get_tree("Rosa_setigera", taxon = "insect"), "No default mega-tree")
+  no_bl = ape::read.tree(text = "((Rosa_a,Rosa_b),Rubus_c);")
+  expect_error(get_tree("Rosa_z", tree = no_bl, tree_by_user = TRUE), "branch lengths")
+  expect_error(get_tree("Rosa_z", tree = list(1, 2)), "must be a phylogeny")
+})
+
+test_that("get_tree() restores the user's future plan", {
+  skip_on_cran()
+  old = future::plan(future::sequential)
+  on.exit(future::plan(old), add = TRUE)
+  mp = c(rosaceae_tree, rosaceae_tree)
+  class(mp) = "multiPhylo"
+  invisible(suppressMessages(suppressWarnings(
+    get_tree(c("Rosa_setigera", "Rosa_novus"), tree = mp, tree_by_user = TRUE,
+             mc_cores = 2)
+  )))
+  expect_true(inherits(future::plan(), "sequential"))
+})
+
+# -----------------------------------------------------------------------
+# add_root_info(): one-pass MRCA must agree with castor for every group
+# -----------------------------------------------------------------------
+
+test_that("add_root_info() basal nodes agree with castor MRCA", {
+  tr = megatrees::tree_bee
+  tr$genus_family_root = NULL
+  cls = unique(rtrees::classifications[rtrees::classifications$taxon == "bee",
+                                       c("genus", "family")])
+  out = suppressWarnings(add_root_info(tr, classification = cls))
+  gfr = out$genus_family_root
+  genus = sub("_.*$", "", out$tip.label)
+  labels = c(out$tip.label, out$node.label)
+  for (g in sample(unique(genus[duplicated(genus)]), 30)) {
+    m = castor::get_mrca_of_set(out, out$tip.label[genus == g])
+    expect_equal(gfr$basal_node[which(gfr$genus == g)], labels[m])
+  }
 })

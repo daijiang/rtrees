@@ -32,13 +32,13 @@ test_that("output tip labels match for user-provided tree", {
 #                Ormosia_pinnata, Aglaia_dasyclada, Claoxylon_indicum
 # -----------------------------------------------------------------------
 
-test_that("graft_status reports 'exisiting species' for species present in megatree", {
+test_that("graft_status reports 'existing species' for species present in megatree", {
   in_tree = c("Carya_alba", "Carya_cordiformis", "Stewartia_sinensis",
               "Pterocarya_hupehensis", "Ulmus_davidiana", "Diplospora_dubia")
   tt = suppressMessages(get_tree(test_plant_list, taxon = "plant"))
   gs = get_graft_status(tt)
   in_status = gs$status[gs$species %in% in_tree]
-  expect_true(all(in_status == "exisiting species in the megatree"))
+  expect_true(all(in_status == "existing species in the megatree"))
 })
 
 test_that("graft_status reports grafted status for species absent from megatree", {

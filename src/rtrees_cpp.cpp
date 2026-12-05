@@ -4,17 +4,16 @@
 //   Replaces the multiple [.data.table passes inside bind_tip() with two
 //   single C++ loops.  Handles the four grafting cases.
 //
-// graft_all_cpp():
-//   Applies ALL N graft operations in a single C++ call, keeping the growing
-//   tree in C++ std::vectors.  Eliminates N tibble-column extractions (the
-//   [[.tbl_df overhead that dominated after the first round of optimisation)
-//   and N result conversions back to R.  The result is one List of final
-//   column vectors, converted to a tbl_tree once at the end.
+// gt_*() (GraftTree):
+//   A mutable tree held in C++ behind an external pointer, used by
+//   get_one_tree().  Each graft is O(1): rows are only appended and node
+//   numbers are assigned once, in gt_export(), from two linked lists that
+//   record where each new tip / internal node falls in ape's numbering.  The
+//   export reproduces exactly the numbering that repeated bind_tip_core_cpp()
+//   calls would give.  gt_internal_offspring() walks only the target clade.
 //
-// fast_internal_offspring_cpp():
-//   BFS returning row-indices of all INTERNAL descendants of a given node.
-//   Replaces the split()/unlist() BFS in fast_internal_offspring() for
-//   random_below_basal sampling.
+// mrca_groups_cpp():
+//   MRCA of many groups of tips in one pass (used by add_root_info()).
 
 #include <Rcpp.h>
 #include <string>
@@ -212,181 +211,255 @@ List bind_tip_core_cpp(
 }
 
 // ---------------------------------------------------------------------------
-// graft_all_cpp
+// GraftTree
 // ---------------------------------------------------------------------------
-// Applies N graft operations (supplied as parallel vectors of length N) onto
-// an initial tree (supplied as 5 column vectors).  All tree arithmetic stays
-// in C++ std::vectors — no R allocations during the loop.
-//
-// new_node_labels[g] == "" signals that no new internal node is created
-// (Cases 1 and 2 — the most common paths).
-//
-// Returns a named List of 5 column vectors for the final tree, ready to be
-// wrapped in a tbl_tree once.
+// Rows are 0-based and never move: rows 0..n0-1 are the nodes of the input
+// tree in ape order (row i = node i+1); grafted rows are appended.  Row ids
+// therefore match the rows of phylo_to_vecs() and of the vectors that
+// repeated bind_tip_core_cpp() calls would build, so children lists (kept in
+// increasing row order) give the same BFS order, and the same random draws,
+// as the former implementation.
 
+struct GraftTree {
+  std::vector<int>    parent;          // parent row, -1 for the root
+  std::vector<double> bl;
+  std::vector<std::string> label;
+  std::vector<char>   is_tip;
+  std::vector<char>   eligible;        // may receive a family-level graft
+  std::vector<std::vector<int> > children;
+  std::unordered_map<std::string, int> index;   // label -> row
+  // ordering of tips / internal nodes in ape numbering (doubly linked lists)
+  std::vector<int> next, prev;
+  int tip_head, tip_tail, int_head, int_tail;
+  int root;
+  int n_tip;
+
+  int add_row(int par, double b, const std::string& lab, bool tip) {
+    int r = (int)parent.size();
+    parent.push_back(par);
+    bl.push_back(b);
+    label.push_back(lab);
+    is_tip.push_back(tip);
+    eligible.push_back(!tip);   // new internal nodes are always eligible
+    children.push_back(std::vector<int>());
+    next.push_back(-1);
+    prev.push_back(-1);
+    index[lab] = r;
+    if (par >= 0) children[par].push_back(r);
+    return r;
+  }
+  void insert_after(int a, int r, int& tail) {   // r after a
+    int b = next[a];
+    next[a] = r; prev[r] = a; next[r] = b;
+    if (b >= 0) prev[b] = r; else tail = r;
+  }
+  void insert_before(int a, int r, int& head) {  // r before a
+    int b = prev[a];
+    prev[a] = r; next[r] = a; prev[r] = b;
+    if (b >= 0) next[b] = r; else head = r;
+  }
+  void detach_child(int par, int child) {
+    std::vector<int>& ch = children[par];
+    for (size_t k = 0; k < ch.size(); k++) {
+      if (ch[k] == child) { ch.erase(ch.begin() + k); return; }
+    }
+  }
+};
+
+static GraftTree* gt_get(SEXP ptr) {
+  XPtr<GraftTree> p(ptr);
+  if (p.get() == NULL) stop("invalid graft tree pointer");
+  return p.get();
+}
+
+static int gt_row_of(GraftTree* gt, const std::string& lab) {
+  auto it = gt->index.find(lab);
+  if (it == gt->index.end()) stop("label '%s' not found in tree", lab);
+  return it->second;
+}
+
+// parent: node number of each node's parent (root: itself); node i is row i.
 // [[Rcpp::export]]
-List graft_all_cpp(
-    IntegerVector   parent0,
-    IntegerVector   node0,
-    NumericVector   bl0,
-    CharacterVector label0,
-    LogicalVector   is_tip0,
-    CharacterVector where_labels,
-    CharacterVector new_tip_labels,
-    CharacterVector new_node_labels,   // "" = no new internal node
-    NumericVector   fracs,
-    LogicalVector   above_flags,
-    NumericVector   node_heights_vec
-) {
-  const int n0 = parent0.size();
-  const int N  = where_labels.size();
-
-  // --- initialise C++ containers from R input ---
-  std::vector<int>    r_parent(parent0.begin(), parent0.end());
-  std::vector<int>    r_node(node0.begin(), node0.end());
-  std::vector<double> r_bl(bl0.begin(), bl0.end());
-  std::vector<bool>   r_is_tip(is_tip0.begin(), is_tip0.end());
-  std::vector<std::string> r_label(n0);
-  for (int i = 0; i < n0; i++) r_label[i] = (std::string)label0[i];
-
-  // label → row-index hash map (updated after each graft)
-  std::unordered_map<std::string, int> label_idx;
-  label_idx.reserve((n0 + 2 * N) * 2);
-  for (int i = 0; i < n0; i++) label_idx[r_label[i]] = i;
-
-  // Ntip tracked incrementally (starts at n_tips, +1 per graft)
-  int Ntip = 0;
-  for (int i = 0; i < n0; i++) if (r_is_tip[i]) Ntip++;
-
-  r_parent.reserve(n0 + 2 * N);
-  r_node  .reserve(n0 + 2 * N);
-  r_bl    .reserve(n0 + 2 * N);
-  r_label .reserve(n0 + 2 * N);
-  r_is_tip.reserve(n0 + 2 * N);
-
-  for (int g = 0; g < N; g++) {
-    const std::string where    = (std::string)where_labels[g];
-    const std::string tip_lbl  = (std::string)new_tip_labels[g];
-    const std::string node_lbl = (std::string)new_node_labels[g];
-    const double frac          = fracs[g];
-    const bool   above         = (bool)above_flags[g];
-    const double nh            = node_heights_vec[g];
-
-    auto it = label_idx.find(where);
-    if (it == label_idx.end()) stop("'where' label not found");
-    const int    wi       = it->second;
-    const bool   w_tip    = r_is_tip[wi];
-    const int    n_orig   = r_node[wi];
-    const int    p_orig   = r_parent[wi];
-    const bool   at_root  = (p_orig == n_orig);
-    const double bl_orig  = r_bl[wi];
-    const int    cur_n    = (int)r_parent.size();
-
-    // ------------------------------------------------------------------
-    // Case 1: attach directly to existing internal node (most common)
-    // ------------------------------------------------------------------
-    if (!w_tip && !at_root && !above) {
-      for (int i = 0; i < cur_n; i++) {
-        r_parent[i]++;
-        if (r_node[i] > Ntip) r_node[i]++;
-      }
-      r_parent.push_back(n_orig + 1);
-      r_node  .push_back(Ntip + 1);
-      r_bl    .push_back(nh);
-      r_label .push_back(tip_lbl);
-      r_is_tip.push_back(true);
-      label_idx[tip_lbl] = cur_n;
+SEXP gt_new(IntegerVector parent, NumericVector branch_length,
+            CharacterVector label, int n_tip) {
+  const int n = parent.size();
+  if (branch_length.size() != n || label.size() != n)
+    stop("parent, branch_length and label must have the same length");
+  if (n_tip < 1 || n_tip >= n) stop("invalid number of tips");
+  GraftTree* gt = new GraftTree();
+  XPtr<GraftTree> ptr(gt, true);
+  gt->parent.reserve(n); gt->bl.reserve(n); gt->label.reserve(n);
+  gt->is_tip.reserve(n); gt->children.reserve(n);
+  gt->next.reserve(n); gt->prev.reserve(n);
+  gt->index.reserve(2 * n);
+  gt->n_tip = n_tip;
+  gt->root = n_tip;   // ape: root is node Ntip + 1
+  for (int i = 0; i < n; i++) {
+    int p = parent[i] - 1;
+    if (p == i) p = -1;
+    if (i == gt->root) {
+      if (p != -1) stop("node Ntip + 1 is not the root");
+    } else if (p < 0 || p >= n) {
+      stop("invalid parent for node %d", i + 1);
     }
-    // ------------------------------------------------------------------
-    // Case 2: attach to root
-    // ------------------------------------------------------------------
-    else if (!w_tip && at_root) {
-      for (int i = 0; i < cur_n; i++) {
-        r_parent[i]++;
-        r_node[i]++;
-      }
-      r_parent.push_back(n_orig + 1);
-      r_node  .push_back(1);
-      r_bl    .push_back(nh);
-      r_label .push_back(tip_lbl);
-      r_is_tip.push_back(true);
-      label_idx[tip_lbl] = cur_n;
-    }
-    // ------------------------------------------------------------------
-    // Case 3: insert new node above an internal node (new_node_above=TRUE)
-    // ------------------------------------------------------------------
-    else if (!w_tip && above && !at_root) {
-      // Pass 1: shift parent/node >= n_orig
-      for (int i = 0; i < cur_n; i++) {
-        if (r_parent[i] >= n_orig) r_parent[i]++;
-        if (r_node[i]   >= n_orig) r_node[i]++;
-      }
-      r_parent[wi] = n_orig;
-      r_bl[wi]     = bl_orig * (1.0 - frac);
+    double b = NumericVector::is_na(branch_length[i]) ? 0.0 : branch_length[i];
+    gt->parent.push_back(p);
+    gt->bl.push_back(b);
+    gt->label.push_back(std::string(label[i]));
+    gt->is_tip.push_back(i < n_tip);
+    gt->eligible.push_back(0);
+    gt->children.push_back(std::vector<int>());
+    gt->next.push_back(-1);
+    gt->prev.push_back(-1);
+    gt->index[gt->label[i]] = i;   // last row wins for duplicated labels
+  }
+  for (int i = 0; i < n; i++) {
+    if (gt->parent[i] >= 0) gt->children[gt->parent[i]].push_back(i);
+  }
+  for (int i = 0; i < n; i++) {
+    int last = (i == n_tip - 1 || i == n - 1);
+    gt->next[i] = last ? -1 : i + 1;
+    gt->prev[i] = (i == 0 || i == n_tip) ? -1 : i - 1;
+  }
+  gt->tip_head = 0;       gt->tip_tail = n_tip - 1;
+  gt->int_head = n_tip;   gt->int_tail = n - 1;
+  return ptr;
+}
 
-      r_parent.push_back(p_orig);
-      r_node  .push_back(n_orig);
-      r_bl    .push_back(bl_orig * frac);
-      r_label .push_back(node_lbl);
-      r_is_tip.push_back(false);
-      label_idx[node_lbl] = cur_n;
+// Same four cases (and results) as bind_tip_core_cpp(); returns the 1-based
+// rows added (new internal node first, if any, then the new tip).
+// [[Rcpp::export]]
+IntegerVector gt_graft(SEXP ptr, std::string where, std::string tip_label,
+                       std::string node_label, double frac,
+                       bool new_node_above, double node_height) {
+  GraftTree* gt = gt_get(ptr);
+  const int w = gt_row_of(gt, where);
+  const bool w_tip = gt->is_tip[w];
+  const bool at_root = (w == gt->root);
+  const double bl_w = gt->bl[w];
 
-      // Pass 2: all parents +1, internal nodes +1
-      for (int i = 0; i < cur_n + 1; i++) {
-        r_parent[i]++;
-        if (r_node[i] > Ntip) r_node[i]++;
-      }
-      r_parent.push_back(n_orig + 1);
-      r_node  .push_back(Ntip + 1);
-      r_bl    .push_back(bl_orig * (1.0 - frac) + nh);
-      r_label .push_back(tip_lbl);
-      r_is_tip.push_back(true);
-      label_idx[tip_lbl] = (int)r_parent.size() - 1;
-    }
-    // ------------------------------------------------------------------
-    // Case 4: target is a tip
-    // ------------------------------------------------------------------
-    else {
-      // Pass 1: shift parent/node > p_orig
-      for (int i = 0; i < cur_n; i++) {
-        if (r_parent[i] > p_orig) r_parent[i]++;
-        if (r_node[i]   > p_orig) r_node[i]++;
-      }
-      r_parent[wi] = p_orig + 1;
-      r_bl[wi]     = bl_orig * (1.0 - frac);
-
-      r_parent.push_back(p_orig);
-      r_node  .push_back(p_orig + 1);
-      r_bl    .push_back(bl_orig * frac);
-      r_label .push_back(node_lbl);
-      r_is_tip.push_back(false);
-      label_idx[node_lbl] = cur_n;
-
-      // Pass 2: all parents +1, nodes > n_orig +1
-      for (int i = 0; i < cur_n + 1; i++) {
-        r_parent[i]++;
-        if (r_node[i] > n_orig) r_node[i]++;
-      }
-      r_parent.push_back(p_orig + 2);
-      r_node  .push_back(n_orig + 1);
-      r_bl    .push_back(bl_orig * (1.0 - frac));
-      r_label .push_back(tip_lbl);
-      r_is_tip.push_back(true);
-      label_idx[tip_lbl] = (int)r_parent.size() - 1;
-    }
-
-    Ntip++;
+  if (!w_tip && (at_root || !new_node_above)) {
+    // Cases 1 and 2: attach the tip to the node itself
+    int t = gt->add_row(w, node_height, tip_label, true);
+    if (at_root) gt->insert_before(gt->tip_head, t, gt->tip_head);
+    else         gt->insert_after(gt->tip_tail, t, gt->tip_tail);
+    gt->n_tip++;
+    return IntegerVector::create(t + 1);
   }
 
-  // --- convert back to Rcpp types (one allocation) ---
-  const int nf = (int)r_parent.size();
-  IntegerVector   op(r_parent.begin(), r_parent.end());
-  IntegerVector   on(r_node.begin(),   r_node.end());
-  NumericVector   ob(r_bl.begin(),     r_bl.end());
-  LogicalVector   ot(r_is_tip.begin(), r_is_tip.end());
-  CharacterVector ol(nf);
-  for (int i = 0; i < nf; i++) ol[i] = r_label[i];
+  // Cases 3 and 4: new internal node m on the branch above w
+  const int p = gt->parent[w];
+  gt->detach_child(p, w);
+  int m = gt->add_row(p, bl_w * frac, node_label, false);
+  gt->parent[w] = m;
+  gt->bl[w] = bl_w * (1.0 - frac);
+  gt->children[m].push_back(w);
+  int t;
+  if (!w_tip) {   // Case 3: above an internal node
+    t = gt->add_row(m, bl_w * (1.0 - frac) + node_height, tip_label, true);
+    gt->insert_before(w, m, gt->int_head);
+    gt->insert_after(gt->tip_tail, t, gt->tip_tail);
+  } else {        // Case 4: on a tip's branch
+    t = gt->add_row(m, bl_w * (1.0 - frac), tip_label, true);
+    gt->insert_after(p, m, gt->int_tail);
+    gt->insert_after(w, t, gt->tip_tail);
+  }
+  gt->n_tip++;
+  return IntegerVector::create(m + 1, t + 1);
+}
 
+// 1-based row of a label (NA if absent)
+// [[Rcpp::export]]
+int gt_row(SEXP ptr, std::string label) {
+  GraftTree* gt = gt_get(ptr);
+  auto it = gt->index.find(label);
+  return it == gt->index.end() ? NA_INTEGER : it->second + 1;
+}
+
+// branch length, label and parent label of a (1-based) row
+// [[Rcpp::export]]
+List gt_info(SEXP ptr, int row) {
+  GraftTree* gt = gt_get(ptr);
+  const int r = row - 1;
+  if (r < 0 || r >= (int)gt->parent.size()) stop("row out of range");
+  const int p = gt->parent[r];
+  return List::create(
+    Named("branch.length") = gt->bl[r],
+    Named("label")         = gt->label[r],
+    Named("parent_label")  = (p >= 0) ? gt->label[p] : gt->label[r]
+  );
+}
+
+// Mark the nodes with these labels as eligible for family-level grafts
+// (genus / family basal and root nodes). Unknown labels are ignored.
+// [[Rcpp::export]]
+void gt_set_eligible(SEXP ptr, CharacterVector labels) {
+  GraftTree* gt = gt_get(ptr);
+  for (int k = 0; k < labels.size(); k++) {
+    if (labels[k] == NA_STRING) continue;
+    auto it = gt->index.find(std::string(labels[k]));
+    if (it != gt->index.end()) gt->eligible[it->second] = 1;
+  }
+}
+
+// Labels and branch lengths of all internal descendants of `where`, in BFS
+// order (children in increasing row order); with eligible_only, only those
+// marked eligible (the BFS still walks the whole clade). n_internal is the
+// number of internal descendants, eligible or not.
+// [[Rcpp::export]]
+List gt_internal_offspring(SEXP ptr, std::string where, bool eligible_only = false) {
+  GraftTree* gt = gt_get(ptr);
+  const int w = gt_row_of(gt, where);
+  std::vector<int> out;
+  int n_internal = 0;
+  std::vector<int> queue(1, w);
+  for (size_t q = 0; q < queue.size(); q++) {
+    const std::vector<int>& ch = gt->children[queue[q]];
+    for (size_t k = 0; k < ch.size(); k++) {
+      if (!gt->is_tip[ch[k]]) {
+        n_internal++;
+        if (!eligible_only || gt->eligible[ch[k]]) out.push_back(ch[k]);
+        queue.push_back(ch[k]);
+      }
+    }
+  }
+  const int m = (int)out.size();
+  CharacterVector lab(m);
+  NumericVector b(m);
+  for (int k = 0; k < m; k++) {
+    lab[k] = Rf_mkCharCE(gt->label[out[k]].c_str(), CE_UTF8);
+    b[k] = gt->bl[out[k]];
+  }
+  return List::create(Named("label") = lab, Named("branch.length") = b,
+                      Named("n_internal") = n_internal);
+}
+
+// Columns parent, node, branch.length, label, is_tip in node-number order
+// (the root row has parent == node), as a tbl_tree sorted by node.
+// [[Rcpp::export]]
+List gt_export(SEXP ptr) {
+  GraftTree* gt = gt_get(ptr);
+  const int n = (int)gt->parent.size();
+  std::vector<int> num(n, 0);
+  std::vector<int> order;   // rows in node-number order
+  order.reserve(n);
+  for (int r = gt->tip_head; r >= 0; r = gt->next[r]) order.push_back(r);
+  for (int r = gt->int_head; r >= 0; r = gt->next[r]) order.push_back(r);
+  if ((int)order.size() != n) stop("internal error: corrupted node order");
+  for (int k = 0; k < n; k++) num[order[k]] = k + 1;
+
+  IntegerVector op(n), on(n);
+  NumericVector ob(n);
+  CharacterVector ol(n);
+  LogicalVector ot(n);
+  for (int k = 0; k < n; k++) {
+    const int r = order[k];
+    on[k] = k + 1;
+    op[k] = gt->parent[r] >= 0 ? num[gt->parent[r]] : k + 1;
+    ob[k] = gt->bl[r];
+    ol[k] = Rf_mkCharCE(gt->label[r].c_str(), CE_UTF8);
+    ot[k] = gt->is_tip[r];
+  }
   return List::create(
     Named("parent")        = op,
     Named("node")          = on,
@@ -397,49 +470,72 @@ List graft_all_cpp(
 }
 
 // ---------------------------------------------------------------------------
-// fast_internal_offspring_cpp
+// mrca_groups_cpp
 // ---------------------------------------------------------------------------
-// BFS from root_node returning 1-based row indices of all INTERNAL descendants.
-// Replaces the R split()/unlist() BFS used in random_below_basal.
+// For each group of tip numbers (1-based), the node number of its MRCA and
+// the number of tips below that MRCA.  Uses the fact that the MRCA of a set
+// is the MRCA of its first and last members in preorder.  O(n) set-up, then
+// O(group size + depth) per group.
 
 // [[Rcpp::export]]
-IntegerVector fast_internal_offspring_cpp(
-    IntegerVector parent,
-    IntegerVector node,
-    LogicalVector is_tip,
-    int           root_node
-) {
-  const int n = parent.size();
+List mrca_groups_cpp(IntegerMatrix edge, int n_tip, int n_node, List groups) {
+  const int n = n_tip + n_node;
+  const int ne = edge.nrow();
+  std::vector<int> par(n + 1, 0);
+  std::vector<int> n_child(n + 2, 0);
+  for (int e = 0; e < ne; e++) {
+    int a = edge(e, 0), b = edge(e, 1);
+    if (a < 1 || a > n || b < 1 || b > n) stop("invalid edge matrix");
+    par[b] = a;
+    n_child[a]++;
+  }
+  // CSR children
+  std::vector<int> start(n + 2, 0);
+  for (int v = 1; v <= n; v++) start[v + 1] = start[v] + n_child[v];
+  std::vector<int> fill(start.begin(), start.end());
+  std::vector<int> kids(ne);
+  for (int e = 0; e < ne; e++) kids[fill[edge(e, 0)]++] = edge(e, 1);
 
-  // Build children table: node_number -> vector of row indices (0-based)
-  std::unordered_map<int, std::vector<int>> children;
-  children.reserve(n * 2);
-  for (int i = 0; i < n; i++) {
-    if (parent[i] != node[i]) {   // skip root self-reference
-      children[parent[i]].push_back(i);
+  const int root = n_tip + 1;
+  std::vector<int> pre(n + 1, -1), depth(n + 1, 0), ntips(n + 1, 0);
+  std::vector<int> order;
+  order.reserve(n);
+  std::vector<int> stack(1, root);
+  while (!stack.empty()) {
+    int v = stack.back(); stack.pop_back();
+    pre[v] = (int)order.size();
+    order.push_back(v);
+    for (int k = start[v + 1] - 1; k >= start[v]; k--) {
+      int c = kids[k];
+      depth[c] = depth[v] + 1;
+      stack.push_back(c);
     }
   }
-
-  std::vector<int> result;
-  result.reserve(n / 2);
-
-  std::queue<int> frontier;
-  frontier.push(root_node);
-
-  while (!frontier.empty()) {
-    int cur = frontier.front();
-    frontier.pop();
-
-    auto it = children.find(cur);
-    if (it == children.end()) continue;
-
-    for (int idx : it->second) {
-      if (!(bool)is_tip[idx]) {
-        result.push_back(idx + 1);   // convert to 1-based for R
-        frontier.push(node[idx]);
-      }
-    }
+  if ((int)order.size() != n) stop("tree is not connected or not rooted at Ntip + 1");
+  for (int k = n - 1; k >= 0; k--) {
+    int v = order[k];
+    if (v <= n_tip) ntips[v] = 1;
+    if (v != root) ntips[par[v]] += ntips[v];
   }
 
-  return wrap(result);
+  const int G = groups.size();
+  IntegerVector mrca(G), below(G);
+  for (int g = 0; g < G; g++) {
+    IntegerVector tips = groups[g];
+    int lo = -1, hi = -1;
+    for (int k = 0; k < tips.size(); k++) {
+      int t = tips[k];
+      if (t == NA_INTEGER || t < 1 || t > n) continue;
+      if (lo < 0 || pre[t] < pre[lo]) lo = t;
+      if (hi < 0 || pre[t] > pre[hi]) hi = t;
+    }
+    if (lo < 0) { mrca[g] = NA_INTEGER; below[g] = NA_INTEGER; continue; }
+    int a = lo, b = hi;
+    while (depth[a] > depth[b]) a = par[a];
+    while (depth[b] > depth[a]) b = par[b];
+    while (a != b) { a = par[a]; b = par[b]; }
+    mrca[g] = a;
+    below[g] = ntips[a];
+  }
+  return List::create(Named("mrca") = mrca, Named("n_tips_below") = below);
 }

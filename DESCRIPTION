@@ -35,6 +35,7 @@ Imports:
     castor,
     furrr,
     future,
+    parallelly,
     megatrees (>= 0.1.3),
     fastmatch,
     data.table,
