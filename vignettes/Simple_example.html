@@ -341,15 +341,18 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 
-<p>In this vignette, I provide code for some simple examples. The main
-function to use is <code>rtrees::get_tree()</code>. Users can type
-<code>?rtrees::get_tree</code> in the R console to see details.</p>
-<p>To get a phylogeny for a list of species using an existing synthetic
-megatree, we can use the following code:</p>
+<p>This vignette shows how to get a phylogeny for a list of species with
+<code>rtrees</code>. The main function is
+<code>rtrees::get_tree()</code>; type <code>?rtrees::get_tree</code> in
+the R console to see all its options.</p>
+<div id="a-phylogeny-from-a-mega-tree" class="section level2">
+<h2>A phylogeny from a mega-tree</h2>
+<p>To get a phylogeny for a list of species from one of the mega-trees
+provided by the <code>megatrees</code> package:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># create a species list</span></span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>species <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&#39;Meliosma laui&#39;</span>, <span class="st">&#39;Acer cordatum&#39;</span>, <span class="st">&#39;Fraxinus mandshurica&#39;</span>,</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>            <span class="st">&#39;Ormosia pinnata&#39;</span>, <span class="st">&#39;Aglaia dasyclada&#39;</span>, <span class="st">&#39;Sphagnum_subnitens&#39;</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>            <span class="st">&#39;Stephanomeria_cichoriacea&#39;</span>, <span class="st">&#39;Taraxacum_schroeterianum&#39;</span>, </span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>            <span class="st">&#39;Stephanomeria_cichoriacea&#39;</span>, <span class="st">&#39;Taraxacum_schroeterianum&#39;</span>,</span>
 <span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>            <span class="st">&#39;Humiria_balsamifera&#39;</span>, <span class="st">&#39;Salix_cinerea&#39;</span>, <span class="st">&#39;Floerkea_proserpinacoides&#39;</span>)</span>
 <span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co"># get a phylogeny</span></span>
 <span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>sp_tree <span class="ot">&lt;-</span> rtrees<span class="sc">::</span><span class="fu">get_tree</span>(<span class="at">sp_list =</span> species, <span class="at">taxon =</span> <span class="st">&#39;plant&#39;</span>)</span>
@@ -359,89 +362,149 @@ megatree, we can use the following code:</p>
 <span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co">#&gt; 1 species have no co-family species in the mega-tree, skipped</span></span>
 <span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="co">#&gt; (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): </span></span>
 <span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co">#&gt; Sphagnum_subnitens</span></span></code></pre></div>
-<p>In the code chunk above, the vector of species names can have either
-space or underscore in the names; spaces will be replaced by underscores
-internally within <code>rtrees::get_tree()</code>. If no megatree was
-set by the <code>tree =</code> argument, then the <code>taxon =</code>
-argument must be one of the supported taxonomic groups (“amphibian”,
-“bird”, “fish”, “mammal”, “plant”, “reptile”, and “shark_ray”). Function
-<code>rtrees::get_tree()</code> will print out messages about the number
-of species been grafted at genus and family level as well as the number
-of species been skipped if neither congeneric nor co-family species were
-found in the megatree. In the example above, the skipped species is a
-moss and the megatree does not have any moss species from the
-Sphagnaceae family. When the argument <code>show_grafted</code> of
-<code>rtrees::get_tree()</code> is set to ‘TRUE’ (default is ‘FALSE’),
-the tip labels of the generated phylogeny will have a trailing * if it
-is grafted at genus level or ** if it is grafted at family level. No
-matter whether <code>show_grafted</code> is ‘TRUE’ or ‘FALSE’, the
-grafting information was saved along with the phylogeny and can be
-extracted with the following code:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># or use rtrees::get_graft_status()</span></span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>sp_tree<span class="sc">$</span>graft_status</span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; # A tibble: 11 × 3</span></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt;    tip_label                 species                   status                   </span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;                     &lt;chr&gt;                     &lt;chr&gt;                    </span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt;  1 Taraxacum_schroeterianum  Taraxacum_schroeterianum  existing species in the…</span></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt;  2 Stephanomeria_cichoriacea Stephanomeria_cichoriacea existing species in the…</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt;  3 Salix_cinerea             Salix_cinerea             existing species in the…</span></span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt;  4 Humiria_balsamifera       Humiria_balsamifera       existing species in the…</span></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt;  5 Floerkea_proserpinacoides Floerkea_proserpinacoides grafted at family level  </span></span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt;  6 Meliosma_laui             Meliosma_laui             grafted at genus level   </span></span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt;  7 Acer_cordatum             Acer_cordatum             grafted at genus level   </span></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt;  8 Fraxinus_mandshurica      Fraxinus_mandshurica      grafted at genus level   </span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt;  9 Ormosia_pinnata           Ormosia_pinnata           grafted at genus level   </span></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt; 10 Aglaia_dasyclada          Aglaia_dasyclada          grafted at genus level   </span></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co">#&gt; 11 &lt;NA&gt;                      Sphagnum_subnitens        skipped as no co-family …</span></span></code></pre></div>
-<p>When users already have a phylogeny for most of their species (i.e.,
-the second and third scenarios described in the Usage scenarios section
-above), we can use the same code as above, with the argument
-<code>tree_by_user = TRUE</code>. And here is an example using the
-phylogeny generated above as a pretended megatree that we already
-have.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>more_sp_to_add <span class="ot">=</span> <span class="fu">c</span>(<span class="st">&#39;Ormosia_sp.&#39;</span>, <span class="st">&#39;Fraxinus_americana&#39;</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>new_species <span class="ot">=</span> <span class="fu">c</span>(species, more_sp_to_add)</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>sp_tree_2 <span class="ot">=</span> rtrees<span class="sc">::</span><span class="fu">get_tree</span>(<span class="at">sp_list =</span> new_species, <span class="at">tree =</span> sp_tree, </span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>                             <span class="at">taxon =</span> <span class="st">&#39;plant&#39;</span>, <span class="at">tree_by_user =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; Not all genus can be found in the phylogeny.</span></span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; 2 species added at genus level (*)</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; 1 species have no co-family species in the mega-tree, skipped</span></span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): </span></span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; Sphagnum_subnitens</span></span></code></pre></div>
-<p>In the code above, as there is a genus (Sphagnum) not included in the
-user provided phylogeny, we need to specify the <code>taxon</code>
-argument to extract the correct classification information; note that
-this requires the taxonomic group is one of those supported by
-<code>rtrees</code>. However, if all genus of the species list are
-already in the user provided phylogeny, then we can ignore the
-<code>taxon</code> argument:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># remove Sphagnum_subnitens so that all genus are in the megatree</span></span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>new_species_all_in <span class="ot">=</span> <span class="fu">setdiff</span>(new_species, <span class="st">&#39;Sphagnum_subnitens&#39;</span>)</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>sp_tree_3 <span class="ot">=</span> rtrees<span class="sc">::</span><span class="fu">get_tree</span>(<span class="at">sp_list =</span> new_species_all_in, <span class="at">tree =</span> sp_tree, </span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>                             <span class="at">tree_by_user =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; 2 species added at genus level (*)</span></span></code></pre></div>
-<p>The function <code>rtrees::get_tree()</code> can also work with
-<strong>a set of posterior megatrees</strong> with the option to use
-parallel computing for the whole process. The default number of cores to
-be used will be the available number of cores minus 2 (so that users can
-still perform other tasks on their computers at the same time). The
-output will be a set of generated phylogenies with class ‘multiPhylo’;
-the number of derived phylogenies will be the same as the input
-megatrees. For this scenario, we can use exactly the same code described
-above.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># bird species (requires the piggyback package to download posterior trees)</span></span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>bird_species <span class="ot">=</span>  <span class="fu">c</span>(<span class="st">&#39;Brachypteryx_major&#39;</span>, <span class="st">&#39;Asthenes_perijana&#39;</span>, <span class="st">&#39;Ciridops_anna&#39;</span>,</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>                   <span class="st">&#39;Leiothlypis_ruficapilla&#39;</span>, <span class="st">&#39;Reinwardtoena_reinwardti&#39;</span>,</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>                   <span class="st">&#39;Garrulax_caerulatus&#39;</span>, <span class="st">&#39;Buteo_rufofuscus&#39;</span>, <span class="st">&#39;Sylvia_mystacea&#39;</span>,</span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>                   <span class="st">&#39;Telophorus_viridis&#39;</span>, <span class="st">&#39;Trachyphonus_darnaudii&#39;</span>)</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>sp_tree_4 <span class="ot">=</span> rtrees<span class="sc">::</span><span class="fu">get_tree</span>(<span class="at">sp_list =</span> bird_species, <span class="at">taxon =</span> <span class="st">&#39;bird&#39;</span>)</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>sp_tree_4</span></code></pre></div>
-<pre><code>#&gt; 5 of 10 species are already in the megatree
-#&gt; 4 of 10 species will be grafted at genus level
-#&gt; 1 of 10 species will be grafted at family level
-#&gt; 100 phylogenetic trees</code></pre>
+<p>Species names can have either a space or an underscore between genus
+and epithet; spaces are replaced by underscores. Without a mega-tree
+given by <code>tree =</code>, <code>taxon =</code> must be one of the
+supported groups:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>rtrees<span class="sc">::</span>taxa_supported</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;amphibian&quot; &quot;bird&quot;      &quot;fish&quot;      &quot;mammal&quot;    &quot;plant&quot;     &quot;reptile&quot;  </span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; [7] &quot;shark_ray&quot; &quot;bee&quot;       &quot;butterfly&quot;</span></span></code></pre></div>
+<p>For plants, the default mega-tree is
+<code>megatrees::tree_plant_otl</code> (Smith &amp; Brown 2018); use
+<code>plant_tree = &quot;tree_plant_Carruthers&quot;</code> for the tree of
+Carruthers et al. (2026), or
+<code>plant_tree = &quot;tree_plant_n100_Carruthers&quot;</code> for 100 of its
+posterior trees.</p>
+<p><code>rtrees::get_tree()</code> reports how many species were grafted
+at genus level (onto the basal node of their genus) and at family level
+(onto the basal node of their family, when the mega-tree has no species
+of their genus), and which species were skipped because the mega-tree
+has no species of their family. Here, the skipped species is a moss: the
+mega-tree has no species of Sphagnaceae.</p>
+<p>With <code>show_grafted = TRUE</code>, the tip labels of grafted
+species end with <code>*</code> (grafted at genus level) or
+<code>**</code> (at family level); <code>rtrees::rm_stars()</code>
+removes them. Either way, the grafting status of every species is saved
+with the phylogeny:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>rtrees<span class="sc">::</span><span class="fu">get_graft_status</span>(sp_tree)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 11 × 3</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt;    tip_label                 species                   status                   </span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;                     &lt;chr&gt;                     &lt;chr&gt;                    </span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt;  1 Taraxacum_schroeterianum  Taraxacum_schroeterianum  existing species in the …</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt;  2 Stephanomeria_cichoriacea Stephanomeria_cichoriacea existing species in the …</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt;  3 Salix_cinerea             Salix_cinerea             existing species in the …</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt;  4 Humiria_balsamifera       Humiria_balsamifera       existing species in the …</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt;  5 Floerkea_proserpinacoides Floerkea_proserpinacoides grafted at family level  </span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt;  6 Meliosma_laui             Meliosma_laui             grafted at genus level   </span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt;  7 Acer_cordatum             Acer_cordatum             grafted at genus level   </span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt;  8 Fraxinus_mandshurica      Fraxinus_mandshurica      grafted at genus level   </span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt;  9 Ormosia_pinnata           Ormosia_pinnata           grafted at genus level   </span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; 10 Aglaia_dasyclada          Aglaia_dasyclada          grafted at genus level   </span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; 11 &lt;NA&gt;                      Sphagnum_subnitens        skipped as no co-family …</span></span></code></pre></div>
+<p>By default (<code>scenario = &quot;at_basal_node&quot;</code>), species are
+grafted onto the basal node of their genus or family. With
+<code>scenario = &quot;random_below_basal&quot;</code>, they are grafted onto a
+node selected at random at or below that basal node; run it several
+times to get a set of phylogenies. See
+<code>vignette(&quot;grafting_scenarios&quot;, package = &quot;rtrees&quot;)</code> for how
+the two compare.</p>
+</div>
+<div id="telling-rtrees-where-to-graft-a-species" class="section level2">
+<h2>Telling <code>rtrees</code> where to graft a species</h2>
+<p>If you know more about where a missing species belongs, give
+<code>sp_list</code> as a data frame with a <code>close_sp</code> column
+(the species is grafted as the sister of that species) or a
+<code>close_genus</code> column (the species is grafted as a species of
+that genus, e.g. for a genus missing from the mega-tree):</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>sp_df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="at">species =</span> <span class="fu">c</span>(<span class="st">&quot;Acer_rubrum&quot;</span>, <span class="st">&quot;Acer_saccharum&quot;</span>, <span class="st">&quot;Acer_novus&quot;</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>              <span class="st">&quot;Fraxinus_americana&quot;</span>, <span class="st">&quot;Novogenus_sp&quot;</span>),</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">genus =</span> <span class="fu">c</span>(<span class="st">&quot;Acer&quot;</span>, <span class="st">&quot;Acer&quot;</span>, <span class="st">&quot;Acer&quot;</span>, <span class="st">&quot;Fraxinus&quot;</span>, <span class="st">&quot;Novogenus&quot;</span>),</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">family =</span> <span class="fu">c</span>(<span class="st">&quot;Sapindaceae&quot;</span>, <span class="st">&quot;Sapindaceae&quot;</span>, <span class="st">&quot;Sapindaceae&quot;</span>, <span class="st">&quot;Oleaceae&quot;</span>, <span class="st">&quot;Oleaceae&quot;</span>),</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="at">close_sp =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">&quot;Acer_rubrum&quot;</span>, <span class="cn">NA</span>, <span class="cn">NA</span>),</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="at">close_genus =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">&quot;Fraxinus&quot;</span>)</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>)</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>sp_tree_close <span class="ot">&lt;-</span> rtrees<span class="sc">::</span><span class="fu">get_tree</span>(<span class="at">sp_list =</span> sp_df, <span class="at">taxon =</span> <span class="st">&#39;plant&#39;</span>, <span class="at">show_grafted =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; 2 species added at genus level (*)</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="fu">plot</span>(sp_tree_close)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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QIALAJ0mIQABCEAAAggwvwEIQAACEIBAAQggwAWATpMQgAAEIAABBJjfAAQgAAEIQKAABBDgAkCnSQhAAAIQgAACzG8AAhCAAAQgUAACCHABoNMkBCAAAQhAAAHmNwABCEAAAhAoAAEEuADQaRICEIAABCCAAPMbgAAEIAABCBSAAAJcAOg0CQEIQAACEECA+Q1AAAIQgAAECkAAAS4AdJqEAAQgAAEIIMD8BiAAAQhAAAIFIIAAFwA6TUIAAhCAAAQQYH4DEIAABCAAgQIQQIALAJ0mIQABCEAAAggwvwEIQAACEIBAAQggwAWATpMQgAAEIAABBJjfAAQgAAEIQKAABBDgAkCnSQhAAAIQgAACzG8AAhCAAAQgUAACCHABoNMkBCAAAQhAAAHmNwABCEAAAhAoAAEEuADQaRICEIAABCCAAPMbgAAEIAABCBSAAAJcAOg0CQEIQAACEECA+Q1AAAIQgAAECkAAAS4AdJqEAAQgAAEIIMD8BiAAAQhAAAIFIIAAFwA6TUIAAhCAAAQQYH4DEIAABCAAgQIQQIALAJ0mIQABCEAAAggwvwEIQAACEIBAAQggwAWATpMQgAAEIAABBJjfAAQgAAEIQKAABBDgAkCnSQhAAAIQgMCvQQABCEAgbQQ+/fRT9/LLL7sddtjBfffdd65NmzYluvjUU0+5rbbayu2+++4ljrOTXwIrVqxwmpu3337bbb755q5JkyZuyy23dL/61a/y23BGa8cCzujEMiwIFDOBK6+80vXt29f95z//cb/97W/dK6+8kgzns88+cwceeKCTCMd05513ug4dOrjNNtvMtWjRwt1www0xy82cOdMEfOXKlckxbdx+++1uv/32c8uWLbPjq6sjnnjrrbe6zp07u/r167sTTzzRLV++3LVt29bNnj07FnEPPPCAO/roo02Y9thjD2snyQwbvXv3djfddJO7++67rX1dZJxzzjm5RazM6NGjSxy7/PLL3ZFHHpkcW7RokRsyZIjbaaedXPv27d3f/vY398033yT5pTc0/vHjx7t9993XNW7c2M59/fXXk2ITJ050xx9/vPVLFzZbb721Gzp0qPv555+TMhtttJEbPHiwe+yxx9wRRxzh3nrrLcQ3obMWG54EAQhAIGUEDj30UN+xY0fr1Z577un79euX9PDBBx/04U+df/755+3YuHHjfI0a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PWXC1q5duyQvd2PlypVu/Pjxbt9997V3+qqd119/PbeIu+2229zRRx/ttt56a9e1a1d3/fXXux9//LFEmYceesgde+yxbquttnItWrRwd999d6XzX3rpJbfxxhu7mjVrusMPP9zVq1fP9ezZ02mMMenl9Zdcconr0KGD23bbbd2JJ57oZs2aFbPtu3fv3u6WW25xY8eONSb6FoeOHTuWKKcLIFnbCxcutOM33HCD69y5s1nhBx98sLWv+r337p577nFt27Z122+/vdO8kSom8OuKi1ACAhCAQEkC8+fPd1tuuaWty5bMWbc9ictmm21mlTz22GPu4Ycfdvfdd5/t77TTTqtYwMuXLzeh22KLLdw555xjwnDppZe6Aw44wPXo0cNJjCSEdevWdaNGjXJfffWVGz16tPvpp5/chAkTrN5HHnnEffbZZ27gwIEmag0bNixzELLEx40b5y6//HL3q1/9yr4ff/xxJ6tU6d577zVhPfXUU014X3zxRTdo0CBXo0YNE3iVefLJJ60NCeDVV1/tbrrpJte3b1932GGHudq1a1eYLwFWOYlur169nOrRBcVVV11lFwdq45RTTnFPP/20Gzx4sNtxxx1NaFX/+++/77bZZhsb+/Tp0+3C4MMPP3THHHOMiarG9vPPP6uKJD377LPutddec2KvpPl488037RxdRHTq1Mmde+657rvvvjORPvnkk+2iRILer18/17x586QuNsogEK5cSNVE4Nprr/V/+tOfqqk1moFA/giEgChfv359HyzOKv0ES9Y6HdysPrhZfbCokkGEP+g+BCAl+9rQMfUjrI0mx4MV54M42X4QYR8sZ79ixYokf8yYMT5YkD6IsB0LlrPfZJNNfLAikzJlbRx00EHWXswLAuuDMPlglVtdwUr3I0eOjNn2HcTf67jSsmXLfLDAfRBc29c/H3/8sQ9i7u+8884K81Ve4w8XPtam9pU01mCV2va8efP8Hnvs4Z9//nnb1z8hcM2HP/1+ypQpdixcMNh+ly5dEgbK2GWXXXwI7rIy8Z9g3fpWrVrFXR/W4n2wuv1bb71lx77//nura++997Z2dDCsUduxmTNnJuexUTYBLOAyLko4BAEIrJ7ARhtt5OT6lcWajyRXrqy98Ec8qV4u5qlTp5oFJxesXMLal+UWBDQpJ4tW68WyfmU9B1E0CzcWkNtXFvDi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moMABNaMwHvvvWf3G4dX+dl7d9fs7PW3tN6+dOCBB66/AIpg5AhwEUwSXYTA+kzgvPPOc02bNjUEb7zxxvqMolJj10NS9tlnHzdlyhR7RWJ4R7I75JBDKnUuhaqXAAJcvbxpDQIQWAMCr7zyips2bZq77LLL7F26CHDF8OQpEK85c+bYe5K///57N3LkyIpPpES1E0CAqx05DUIAApUlMGzYMNeyZUvXrVs316BBA7dgwYJVTn3nnXfc0KFD3c477+y22247N2TIEPef//wnKbdo0SJ32mmnuSZNmth7gc844wz3ww8/JPmTJ092/fv3d0899ZRr3bq1a9euXZKXu6Fyxx13nJNL/IgjjnB6v++RRx5pTwTLLXfnnXe6Dh06uM0228y1aNHC3XDDDUm2rFG1XzqddNJJ7pRTTrHDvXv3dqNHjy5R5PLLL7e24kGNSePcaaedXPv27d3f/va3xD2v9yOLxfPPP+8uvvhi9+STT7o999wznsp3igggwCmaDLoCAQj8P4HHHnvMPfzww27UqFF2UGJT2gJevny569q1q5s1a5Y755xzXN++fd348ePdjBkz7Jyvv/7a8mfPnm31SABvueUWd9ZZZyUNPfLIIyaqAwcOdF26dDGRTTJzNlTutddecz179nSdOnVyV111lfv3v/9tz8SOxa644grXq1cvt//++7u7777bhHjAgAHutttusyKyTlVPbnruuefc9ddfb+fpwmH69Olu0003zS3iHnjgAVejxv//uR40aJB78803nS4KdBGgJ4ldc801yTnffvutO/300925555r7udvvvkmyWMjRQQ8CQIQgECBCfTp08fvu+++/q677rKe/PLLLz5Yo75t27ZJz/r16+d33XXXZF8bOla/fn0fBCc53rFjRx9E0PZ79Ojhg+XsV6xYkeSPGTPG16xZ04e1UjsWrEW/ySab+GBVJmXK2lC5IIw+PAM7yQ5i7A8++GDb/+CDD/xGG23kx44dm+Rro02bNsk4gmD62rVre40vps6dO/tg4dvuvHnzfJAH//TTT8ds+65bt66/5JJLbPvTTz/1Qch9EOWkzIgRI7zqIRUXAZ4FnaKLIboCgfWVgFy2G2+8cWL5yWJ86aWX3MyZMxMkcqtOnTrVKcgoCKhbuXKl7Y8bN84FAU3KycKUG1bW73333Wfrn4oIjkluYdWxePFiV69ePbdw4UI3fPhw17hx41hklW9ZkConK1uWeEzvvvuuCwJruxMmTLCgp8GDB8ds+5aFHq3TcAFh7u8lS5ZYPU888YTTJwivlZ07d65ZunK7xyR381dffeVatWplh7baaitzpZ9wwglm+crqH8kab8RVXN/Fdb1AbyEAgawTCPev+hD1bFbq4Ycf7uMnvIHJrMOwDmwIXnzxRdsPL4YoE0lwX1t++Itc5vfSpUt9cF1bXhC+MuuIB2O58NrEeMiHCwBfq1Ytf/XVV9ux7t27+7A2nOTHjTPPPNPvtddetvvFF19Ye48++qjt77fffj4IaCzqg3ivYuX/85//tHM+//zzpFxwxfuwVm3HmzVr5sNFR5LHRvEQ+P9FheK6bqC3EIBARglMnDjRKbBKlp2s0viJVmFcB9Z6rFLz5s0TElpDXbZsme0rv06dOi64n50igUt/tt9+e7OyZVHGupOKSm3IGldd0dpV9vz5850edqHALSX1WUFgpZOikX/zm9/Y4S233NKCt1T2wQcfdLJ4L7jgguQURX3rFqLcpLXwhg0bOvVTKciLjVnr2vIQBJe2rQNrnKTiIoAAF9d80VsIZJqAgocUUBSsXjdp0iR35ZVXJh8JswKRYiR0dDvLlRyT3MCKTpbbNliGJrp6GpRESh+JswRTrmklCaBEVcFRq0sqJ5HOff+xRFmubr0bWalRo0YuWMglqpGgKrpaQVsx6YJBfb7oooucgql23HHHmGVPrpKbOiaV021Y0f0sd7Xc7/EJVwoau//++y0CWoFapOIisIGM9eLqMr2FAASySiBaqZtvvnkJsYvj1VqoBEjrxfrT9eWXX9pTsrQv61cCHtzCSb7KSySVHwKf3HfffWfnqX4lrROrvKzb1SWVU7shyCopJotTbca6dGuT6teFger8+eefrT+xv/FEnac1aPU/BFeVEP/YX9WhulWf6tHFg/oYxxzHqAsHtas6VVfuBUJsj+/0EkCA0zs39AwCEIAABDJMABd0hieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAghwhieXoUEAAhCAQHoJIMDpnRt6BgEIQAACGSaAAGd4chkaBCAAAQiklwACnN65oWcQgAAEIJBhAv8H0LNOwP8D5rkAAAAASUVORK5CYII=" /><!-- --></p>
+<p>A data frame with <code>species</code>, <code>genus</code> and
+<code>family</code> columns is also the way to give the family of genera
+that are not in the classification of <code>rtrees</code>
+(<code>rtrees::classifications</code>).
+<code>rtrees::sp_list_df()</code> creates such a data frame from a
+vector of species names.</p>
+</div>
+<div id="using-your-own-phylogeny" class="section level2">
+<h2>Using your own phylogeny</h2>
+<p>If you already have a phylogeny for most of your species, use it as
+the mega-tree with <code>tree =</code> and
+<code>tree_by_user = TRUE</code>. Here, the phylogeny generated above
+stands for a phylogeny that we already have:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>more_sp_to_add <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&#39;Ormosia_sp.&#39;</span>, <span class="st">&#39;Fraxinus_americana&#39;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>new_species <span class="ot">&lt;-</span> <span class="fu">c</span>(species, more_sp_to_add)</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>sp_tree_2 <span class="ot">&lt;-</span> rtrees<span class="sc">::</span><span class="fu">get_tree</span>(<span class="at">sp_list =</span> new_species, <span class="at">tree =</span> sp_tree,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>                              <span class="at">taxon =</span> <span class="st">&#39;plant&#39;</span>, <span class="at">tree_by_user =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; Not all genus can be found in the phylogeny.</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; 2 species added at genus level (*)</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt; 1 species have no co-family species in the mega-tree, skipped</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt; (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): </span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt; Sphagnum_subnitens</span></span></code></pre></div>
+<p>As one genus (<em>Sphagnum</em>) is not in this phylogeny,
+<code>taxon</code> is needed to get the family of the species from the
+classification of <code>rtrees</code>; this requires the taxonomic group
+to be one of those supported. If all genera of the species list are in
+the phylogeny, <code>taxon</code> is not needed:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># remove Sphagnum_subnitens so that all genera are in the phylogeny</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>new_species_all_in <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(new_species, <span class="st">&#39;Sphagnum_subnitens&#39;</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>sp_tree_3 <span class="ot">&lt;-</span> rtrees<span class="sc">::</span><span class="fu">get_tree</span>(<span class="at">sp_list =</span> new_species_all_in, <span class="at">tree =</span> sp_tree,</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>                              <span class="at">tree_by_user =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; 2 species added at genus level (*)</span></span></code></pre></div>
+<p>For a large phylogeny that you will use many times, prepare it once
+with <code>rtrees::add_root_info()</code> and a classification of all
+its genera. It then works like the mega-trees of <code>megatrees</code>:
+use it with <code>tree =</code> and leave
+<code>tree_by_user = FALSE</code>.</p>
+</div>
+<div id="a-set-of-posterior-mega-trees" class="section level2">
+<h2>A set of posterior mega-trees</h2>
+<p><code>rtrees::get_tree()</code> works the same way with a set of
+mega-trees (class <code>multiPhylo</code>), such as the 100 posterior
+trees used by default for birds, amphibians, mammals, reptiles, and
+sharks and rays. The result is a <code>multiPhylo</code> with one
+phylogeny per mega-tree. The posterior trees are downloaded from GitHub
+the first time they are used (this requires the <code>piggyback</code>
+package) and cached for later use.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>bird_species <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&#39;Brachypteryx_major&#39;</span>, <span class="st">&#39;Asthenes_perijana&#39;</span>, <span class="st">&#39;Ciridops_anna&#39;</span>,</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>                  <span class="st">&#39;Leiothlypis_ruficapilla&#39;</span>, <span class="st">&#39;Reinwardtoena_reinwardti&#39;</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>                  <span class="st">&#39;Garrulax_caerulatus&#39;</span>, <span class="st">&#39;Buteo_rufofuscus&#39;</span>, <span class="st">&#39;Sylvia_mystacea&#39;</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>                  <span class="st">&#39;Telophorus_viridis&#39;</span>, <span class="st">&#39;Trachyphonus_darnaudii&#39;</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>sp_tree_4 <span class="ot">&lt;-</span> rtrees<span class="sc">::</span><span class="fu">get_tree</span>(<span class="at">sp_list =</span> bird_species, <span class="at">taxon =</span> <span class="st">&#39;bird&#39;</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt; 3 species added at genus level (*)</span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt; 2 species added at family level (**)</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>sp_tree_4</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt; 100 phylogenetic trees</span></span></code></pre></div>
+<p>By default (<code>mc_cores = 1</code>), the mega-trees are processed
+one after another, which takes a few seconds for 100 trees and a short
+species list. For many trees and long species lists, use several cores,
+e.g. <code>mc_cores = parallelly::availableCores() - 2</code> to leave
+two cores for other tasks; starting the parallel workers takes a few
+seconds itself.</p>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<p>Carruthers, T., Baker, W. J., Eiserhardt, W. L., Forest, F., Zuntini,
+A. R., Miller, J. T., &amp; Smith, S. A. (2026). A large phylogenetic
+tree for euphyllophytes. <em>Applications in Plant Sciences</em>,
+e70092. <a href="https://doi.org/10.1002/aps3.70092" class="uri">https://doi.org/10.1002/aps3.70092</a></p>
+<p>Smith, S. A., &amp; Brown, J. W. (2018). Constructing a broadly
+inclusive seed plant phylogeny. <em>American Journal of Botany</em>,
+105(3), 302–314. <a href="https://doi.org/10.1002/ajb2.1019" class="uri">https://doi.org/10.1002/ajb2.1019</a></p>
+</div>
 
 
 
