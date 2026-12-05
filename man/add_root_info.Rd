@@ -40,7 +40,9 @@ leaving them out removes at least 20 times as many tips of other groups from tha
 clade. A small but genuine early-diverging lineage of the family is never left out,
 since it does not bring tips of other families into the clade. Genera are not
 affected: their basal node is always the most recent common ancestor of all their
-species.}
+species. Set to \code{FALSE} to use the most inclusive common ancestor for families
+too, as described in Li (2023, Ecography, \doi{10.1111/ecog.06643}); see
+\code{vignette("Non-monophyletic-groups", package = "rtrees")}.}
 }
 \value{
 A phylogeny with basal nodes information attached. When stray tips were

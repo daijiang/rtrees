@@ -20,8 +20,10 @@
   homonym) and Aquifoliaceae from 144.4 to 17.3 Ma (a misplaced *Ilex* tip).
   Small early-diverging lineages of a family are never left out, and genera
   are not affected. The tips left out are in the `"stray_tips"` attribute of
-  `genus_family_root`; set `ignore_stray_tips = FALSE` for the former behaviour.
-  The plant mega-trees of 'megatrees' 1.0.4 were rebuilt this way.
+  `genus_family_root`; set `ignore_stray_tips = FALSE` for the former behaviour,
+  the most inclusive common ancestor described in Li (2023). The plant mega-trees
+  of 'megatrees' 1.0.4 were rebuilt this way. The vignette "Non-monophyletic
+  genera and families" explains this and how to rebuild a mega-tree without it.
 
 ## Speed
 
