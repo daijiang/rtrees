@@ -51,4 +51,5 @@ Suggests:
     ggplot2
 URL: https://daijiang.github.io/rtrees/
 VignetteBuilder: knitr, R.rsp
+Remotes: daijiang/megatrees
 Config/roxygen2/version: 8.0.0
