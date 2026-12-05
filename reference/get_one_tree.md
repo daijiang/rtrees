@@ -86,7 +86,9 @@ get_one_tree(
 - taxon:
 
   The taxon of species in the `sp_list`. Currently, can be `amphibian`,
-  `bird`, `fish`, `mammal`, `plant`, `reptile`, or `shark_ray`.
+  `bee`, `bird`, `butterfly`, `fish`, `mammal`, `plant`, `reptile`, or
+  `shark_ray` (see
+  [taxa_supported](https://daijiang.github.io/rtrees/reference/taxa_supported.md)).
 
 - scenario:
 

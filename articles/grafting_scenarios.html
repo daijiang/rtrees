@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Grafting Scenarios • rtrees</title>
+<title>Grafting scenarios • rtrees</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Grafting Scenarios">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Grafting scenarios">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -32,7 +32,7 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/grafting_scenarios.html">Grafting Scenarios</a></li>
+<li><a class="dropdown-item" href="../articles/grafting_scenarios.html">Grafting scenarios</a></li>
     <li><a class="dropdown-item" href="../articles/Non-monophyletic-groups.html">Non-monophyletic genera and families</a></li>
     <li><a class="dropdown-item" href="../articles/Simple_example.html">Simple example</a></li>
     <li><a class="dropdown-item" href="../articles/speed.html">Speed comparisons</a></li>
@@ -57,7 +57,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Grafting Scenarios</h1>
+      <h1>Grafting scenarios</h1>
             
       
 
@@ -66,36 +66,36 @@
 
     
     
-<p><strong>Note: part of the purpose of this vignette is to demonstrate
-that one of the previous grafting scenario (“at_or_above_basal”, which
-is equivlent to the “S3” in V.PhyloMaker) is not needed and has been
-removed from <code>rtrees</code> since v1.0.1. The other part of the
-purpose is to demonstrate that the default option is generally enough
-for most cases.</strong></p>
-<p>To evaluate the effects of the placements of grafted taxa
-(“at_basal_node”, at_or_above_basal” and “random_below_basal”) on
-downstream phylogenetic analyses (specifically, community phylogenetic
-diversity and phylogenetic signal of traits), I have conducted 1,000
-simulations. For each simulation, I randomly sampled 150 species from
-the 3,000 tips of a subset tree of megatree
-<code><a href="https://rdrr.io/pkg/megatrees/man/tree_fish_12k.html" class="external-link">megatrees::tree_fish_12k</a></code>. I used a smaller subset tree
-(referred as megatree afterhere) instead of the megatree itself to save
-computational time. For phylogenetic diversity comparisons, these 150
-species form a community assemblage. For phylogenetic signal, I
+<p>This vignette shows that the default grafting scenario,
+<code>at_basal_node</code>, is good enough for most uses, and why a
+third scenario, <code>at_or_above_basal</code> (equivalent to scenario
+“S3” of V.PhyloMaker), was removed from <code>rtrees</code> in version
+1.0.1. The results are also described in Li (2023).</p>
+<p>To evaluate the effects of where grafted species are placed
+(<code>at_basal_node</code>, <code>at_or_above_basal</code> and
+<code>random_below_basal</code>) on downstream phylogenetic analyses
+(specifically, community phylogenetic diversity and phylogenetic signal
+of traits), I conducted 1,000 simulations. For each simulation, I
+randomly sampled 150 species from the 3,000 tips of a subset tree of
+megatree <code><a href="https://rdrr.io/pkg/megatrees/man/tree_fish_12k.html" class="external-link">megatrees::tree_fish_12k</a></code>. I used a smaller subset
+tree (called the megatree hereafter) instead of the megatree itself to
+save computational time. For phylogenetic diversity comparisons, these
+150 species form a community assemblage. For phylogenetic signal, I
 simulated values of a continuous trait of these 150 species following a
-Browian motion model with sigma of 1. I then randomly dropped 50 species
-out of these 150 species from the megatree (thus we know the ‘true’
-phylogeny). I then recreated the phylogeny of these 150 species by
-grafting the 50 species back to the megatree using the different
-grafting scenarios. For the “random below basal” option, I generated 200
+Brownian motion model with sigma of 1. I then randomly dropped 50
+species out of these 150 species from the megatree (thus we know the
+‘true’ phylogeny). I then recreated the phylogeny of these 150 species
+by grafting the 50 species back to the megatree using the different
+grafting scenarios. For <code>random_below_basal</code>, I generated 200
 phylogenies and calculated the average phylogenetic diversity and
 phylogenetic signal value to compare with the other scenarios. I then
 compared the phylogenetic diversity values (Faith’s PD, Mean Pairwise
 Distance MPD, and Mean Nearest Taxon Distance MNTD) based on different
-scenarios against with the values calculated based on the ‘true’
-phylogeny. Phylogenetic signals were estimated using the
+scenarios with the values calculated based on the ‘true’ phylogeny.
+Phylogenetic signals were estimated using the
 <code>phytools::phylosig()</code> function with the method of ‘K’ and
-‘lambda’. Code used for simulations can be found <a href="https://github.com/daijiang/rtrees_ms/blob/main/Rcode/grafting_scenarios_simulations.R" class="external-link">here</a>.</p>
+‘lambda’. The code of the simulations is <a href="https://github.com/daijiang/rtrees_ms/blob/main/Rcode/grafting_scenarios_simulations.R" class="external-link">on
+GitHub</a>.</p>
 <div class="figure">
 <img src="pd_ps_scenarios.png" class="r-plt" alt="Effects of different grafting scenarios on results of community phylogenetic diversity (A-C) and phylogenetic signal of traits (D-E). Black dashed lines in the larger regression plots represent 1-to-1 relationships (intercept = 0, slope = 1). Nested histograms present the distributions of differences between estimated values based on the phylogenies derived with different grafting scenarios and the true phylogeny." width="100%"><p class="caption">
 Effects of different grafting scenarios on results of community
@@ -106,6 +106,12 @@ distributions of differences between estimated values based on the
 phylogenies derived with different grafting scenarios and the true
 phylogeny.
 </p>
+</div>
+<div class="section level2">
+<h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a>
+</h2>
+<p>Li, D. (2023). rtrees: An R package to assemble phylogenetic trees
+from megatrees. <em>Ecography</em>, 2023, e06643. <a href="https://doi.org/10.1111/ecog.06643" class="external-link uri">https://doi.org/10.1111/ecog.06643</a></p>
 </div>
   </main>
 </div>

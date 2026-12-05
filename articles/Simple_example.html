@@ -32,7 +32,7 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/grafting_scenarios.html">Grafting Scenarios</a></li>
+<li><a class="dropdown-item" href="../articles/grafting_scenarios.html">Grafting scenarios</a></li>
     <li><a class="dropdown-item" href="../articles/Non-monophyletic-groups.html">Non-monophyletic genera and families</a></li>
     <li><a class="dropdown-item" href="../articles/Simple_example.html">Simple example</a></li>
     <li><a class="dropdown-item" href="../articles/speed.html">Speed comparisons</a></li>
@@ -66,16 +66,20 @@
 
     
     
-<p>In this vignette, I provide code for some simple examples. The main
-function to use is <code><a href="../reference/get_tree.html">rtrees::get_tree()</a></code>. Users can type
-<code><a href="../reference/get_tree.html">?rtrees::get_tree</a></code> in the R console to see details.</p>
-<p>To get a phylogeny for a list of species using an existing synthetic
-megatree, we can use the following code:</p>
+<p>This vignette shows how to get a phylogeny for a list of species with
+<code>rtrees</code>. The main function is
+<code><a href="../reference/get_tree.html">rtrees::get_tree()</a></code>; type <code><a href="../reference/get_tree.html">?rtrees::get_tree</a></code> in
+the R console to see all its options.</p>
+<div class="section level2">
+<h2 id="a-phylogeny-from-a-mega-tree">A phylogeny from a mega-tree<a class="anchor" aria-label="anchor" href="#a-phylogeny-from-a-mega-tree"></a>
+</h2>
+<p>To get a phylogeny for a list of species from one of the mega-trees
+provided by the <code>megatrees</code> package:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># create a species list</span></span>
 <span><span class="va">species</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Meliosma laui'</span>, <span class="st">'Acer cordatum'</span>, <span class="st">'Fraxinus mandshurica'</span>,</span>
 <span>            <span class="st">'Ormosia pinnata'</span>, <span class="st">'Aglaia dasyclada'</span>, <span class="st">'Sphagnum_subnitens'</span>,</span>
-<span>            <span class="st">'Stephanomeria_cichoriacea'</span>, <span class="st">'Taraxacum_schroeterianum'</span>, </span>
+<span>            <span class="st">'Stephanomeria_cichoriacea'</span>, <span class="st">'Taraxacum_schroeterianum'</span>,</span>
 <span>            <span class="st">'Humiria_balsamifera'</span>, <span class="st">'Salix_cinerea'</span>, <span class="st">'Floerkea_proserpinacoides'</span><span class="op">)</span></span>
 <span><span class="co"># get a phylogeny</span></span>
 <span><span class="va">sp_tree</span> <span class="op">&lt;-</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">species</span>, taxon <span class="op">=</span> <span class="st">'plant'</span><span class="op">)</span></span>
@@ -85,27 +89,33 @@ megatree, we can use the following code:</p>
 <span><span class="co">#&gt; 1 species have no co-family species in the mega-tree, skipped</span></span>
 <span><span class="co">#&gt; (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): </span></span>
 <span><span class="co">#&gt; Sphagnum_subnitens</span></span></code></pre></div>
-<p>In the code chunk above, the vector of species names can have either
-space or underscore in the names; spaces will be replaced by underscores
-internally within <code><a href="../reference/get_tree.html">rtrees::get_tree()</a></code>. If no megatree was
-set by the <code>tree =</code> argument, then the <code>taxon =</code>
-argument must be one of the supported taxonomic groups (“amphibian”,
-“bird”, “fish”, “mammal”, “plant”, “reptile”, and “shark_ray”). Function
-<code><a href="../reference/get_tree.html">rtrees::get_tree()</a></code> will print out messages about the number
-of species been grafted at genus and family level as well as the number
-of species been skipped if neither congeneric nor co-family species were
-found in the megatree. In the example above, the skipped species is a
-moss and the megatree does not have any moss species from the
-Sphagnaceae family. When the argument <code>show_grafted</code> of
-<code><a href="../reference/get_tree.html">rtrees::get_tree()</a></code> is set to ‘TRUE’ (default is ‘FALSE’),
-the tip labels of the generated phylogeny will have a trailing * if it
-is grafted at genus level or ** if it is grafted at family level. No
-matter whether <code>show_grafted</code> is ‘TRUE’ or ‘FALSE’, the
-grafting information was saved along with the phylogeny and can be
-extracted with the following code:</p>
+<p>Species names can have either a space or an underscore between genus
+and epithet; spaces are replaced by underscores. Without a mega-tree
+given by <code>tree =</code>, <code>taxon =</code> must be one of the
+supported groups:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># or use rtrees::get_graft_status()</span></span>
-<span><span class="va">sp_tree</span><span class="op">$</span><span class="va">graft_status</span></span>
+<code class="sourceCode R"><span><span class="fu">rtrees</span><span class="fu">::</span><span class="va"><a href="../reference/taxa_supported.html">taxa_supported</a></span></span>
+<span><span class="co">#&gt; [1] "amphibian" "bird"      "fish"      "mammal"    "plant"     "reptile"  </span></span>
+<span><span class="co">#&gt; [7] "shark_ray" "bee"       "butterfly"</span></span></code></pre></div>
+<p>For plants, the default mega-tree is
+<code><a href="https://rdrr.io/pkg/megatrees/man/tree_plant_otl.html" class="external-link">megatrees::tree_plant_otl</a></code> (Smith &amp; Brown 2018); use
+<code>plant_tree = "tree_plant_Carruthers"</code> for the tree of
+Carruthers et al. (2026), or
+<code>plant_tree = "tree_plant_n100_Carruthers"</code> for 100 of its
+posterior trees.</p>
+<p><code><a href="../reference/get_tree.html">rtrees::get_tree()</a></code> reports how many species were grafted
+at genus level (onto the basal node of their genus) and at family level
+(onto the basal node of their family, when the mega-tree has no species
+of their genus), and which species were skipped because the mega-tree
+has no species of their family. Here, the skipped species is a moss: the
+mega-tree has no species of Sphagnaceae.</p>
+<p>With <code>show_grafted = TRUE</code>, the tip labels of grafted
+species end with <code>*</code> (grafted at genus level) or
+<code>**</code> (at family level); <code><a href="../reference/rm_stars.html">rtrees::rm_stars()</a></code>
+removes them. Either way, the grafting status of every species is saved
+with the phylogeny:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_graft_status.html">get_graft_status</a></span><span class="op">(</span><span class="va">sp_tree</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 11 × 3</span></span></span>
 <span><span class="co">#&gt;    tip_label                 species                   status                   </span></span>
 <span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                    </span></span>
@@ -120,59 +130,123 @@ extracted with the following code:</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> Ormosia_pinnata           Ormosia_pinnata           grafted at genus level   </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> Aglaia_dasyclada          Aglaia_dasyclada          grafted at genus level   </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">11</span> <span style="color: #BB0000;">NA</span>                        Sphagnum_subnitens        skipped as no co-family …</span></span></code></pre></div>
-<p>When users already have a phylogeny for most of their species (i.e.,
-the second and third scenarios described in the Usage scenarios section
-above), we can use the same code as above, with the argument
-<code>tree_by_user = TRUE</code>. And here is an example using the
-phylogeny generated above as a pretended megatree that we already
-have.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">more_sp_to_add</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Ormosia_sp.'</span>, <span class="st">'Fraxinus_americana'</span><span class="op">)</span></span>
-<span><span class="va">new_species</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">more_sp_to_add</span><span class="op">)</span></span>
-<span><span class="va">sp_tree_2</span> <span class="op">=</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">new_species</span>, tree <span class="op">=</span> <span class="va">sp_tree</span>, </span>
-<span>                             taxon <span class="op">=</span> <span class="st">'plant'</span>, tree_by_user <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<p>By default (<code>scenario = "at_basal_node"</code>), species are
+grafted onto the basal node of their genus or family. With
+<code>scenario = "random_below_basal"</code>, they are grafted onto a
+node selected at random at or below that basal node; run it several
+times to get a set of phylogenies. See
+<code><a href="../articles/grafting_scenarios.html">vignette("grafting_scenarios", package = "rtrees")</a></code> for how
+the two compare.</p>
+</div>
+<div class="section level2">
+<h2 id="telling-rtrees-where-to-graft-a-species">Telling <code>rtrees</code> where to graft a species<a class="anchor" aria-label="anchor" href="#telling-rtrees-where-to-graft-a-species"></a>
+</h2>
+<p>If you know more about where a missing species belongs, give
+<code>sp_list</code> as a data frame with a <code>close_sp</code> column
+(the species is grafted as the sister of that species) or a
+<code>close_genus</code> column (the species is grafted as a species of
+that genus, e.g. for a genus missing from the mega-tree):</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sp_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  species <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Acer_rubrum"</span>, <span class="st">"Acer_saccharum"</span>, <span class="st">"Acer_novus"</span>,</span>
+<span>              <span class="st">"Fraxinus_americana"</span>, <span class="st">"Novogenus_sp"</span><span class="op">)</span>,</span>
+<span>  genus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Acer"</span>, <span class="st">"Acer"</span>, <span class="st">"Acer"</span>, <span class="st">"Fraxinus"</span>, <span class="st">"Novogenus"</span><span class="op">)</span>,</span>
+<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sapindaceae"</span>, <span class="st">"Sapindaceae"</span>, <span class="st">"Sapindaceae"</span>, <span class="st">"Oleaceae"</span>, <span class="st">"Oleaceae"</span><span class="op">)</span>,</span>
+<span>  close_sp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">"Acer_rubrum"</span>, <span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>  close_genus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">"Fraxinus"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">sp_tree_close</span> <span class="op">&lt;-</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">sp_df</span>, taxon <span class="op">=</span> <span class="st">'plant'</span>, show_grafted <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 2 species added at genus level (*)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">sp_tree_close</span><span class="op">)</span></span></code></pre></div>
+<p><img src="Simple_example_files/figure-html/unnamed-chunk-5-1.png" class="r-plt" alt="" width="480"></p>
+<p>A data frame with <code>species</code>, <code>genus</code> and
+<code>family</code> columns is also the way to give the family of genera
+that are not in the classification of <code>rtrees</code>
+(<code><a href="../reference/classifications.html">rtrees::classifications</a></code>).
+<code><a href="../reference/sp_list_df.html">rtrees::sp_list_df()</a></code> creates such a data frame from a
+vector of species names.</p>
+</div>
+<div class="section level2">
+<h2 id="using-your-own-phylogeny">Using your own phylogeny<a class="anchor" aria-label="anchor" href="#using-your-own-phylogeny"></a>
+</h2>
+<p>If you already have a phylogeny for most of your species, use it as
+the mega-tree with <code>tree =</code> and
+<code>tree_by_user = TRUE</code>. Here, the phylogeny generated above
+stands for a phylogeny that we already have:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">more_sp_to_add</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Ormosia_sp.'</span>, <span class="st">'Fraxinus_americana'</span><span class="op">)</span></span>
+<span><span class="va">new_species</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">more_sp_to_add</span><span class="op">)</span></span>
+<span><span class="va">sp_tree_2</span> <span class="op">&lt;-</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">new_species</span>, tree <span class="op">=</span> <span class="va">sp_tree</span>,</span>
+<span>                              taxon <span class="op">=</span> <span class="st">'plant'</span>, tree_by_user <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Not all genus can be found in the phylogeny.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 2 species added at genus level (*)</span></span>
 <span><span class="co">#&gt; 1 species have no co-family species in the mega-tree, skipped</span></span>
 <span><span class="co">#&gt; (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): </span></span>
 <span><span class="co">#&gt; Sphagnum_subnitens</span></span></code></pre></div>
-<p>In the code above, as there is a genus (Sphagnum) not included in the
-user provided phylogeny, we need to specify the <code>taxon</code>
-argument to extract the correct classification information; note that
-this requires the taxonomic group is one of those supported by
-<code>rtrees</code>. However, if all genus of the species list are
-already in the user provided phylogeny, then we can ignore the
-<code>taxon</code> argument:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># remove Sphagnum_subnitens so that all genus are in the megatree</span></span>
-<span><span class="va">new_species_all_in</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">new_species</span>, <span class="st">'Sphagnum_subnitens'</span><span class="op">)</span></span>
-<span><span class="va">sp_tree_3</span> <span class="op">=</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">new_species_all_in</span>, tree <span class="op">=</span> <span class="va">sp_tree</span>, </span>
-<span>                             tree_by_user <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<p>As one genus (<em>Sphagnum</em>) is not in this phylogeny,
+<code>taxon</code> is needed to get the family of the species from the
+classification of <code>rtrees</code>; this requires the taxonomic group
+to be one of those supported. If all genera of the species list are in
+the phylogeny, <code>taxon</code> is not needed:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># remove Sphagnum_subnitens so that all genera are in the phylogeny</span></span>
+<span><span class="va">new_species_all_in</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">new_species</span>, <span class="st">'Sphagnum_subnitens'</span><span class="op">)</span></span>
+<span><span class="va">sp_tree_3</span> <span class="op">&lt;-</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">new_species_all_in</span>, tree <span class="op">=</span> <span class="va">sp_tree</span>,</span>
+<span>                              tree_by_user <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 2 species added at genus level (*)</span></span></code></pre></div>
-<p>The function <code><a href="../reference/get_tree.html">rtrees::get_tree()</a></code> can also work with
-<strong>a set of posterior megatrees</strong> with the option to use
-parallel computing for the whole process. The default number of cores to
-be used will be the available number of cores minus 2 (so that users can
-still perform other tasks on their computers at the same time). The
-output will be a set of generated phylogenies with class ‘multiPhylo’;
-the number of derived phylogenies will be the same as the input
-megatrees. For this scenario, we can use exactly the same code described
-above.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># bird species (requires the piggyback package to download posterior trees)</span></span>
-<span><span class="va">bird_species</span> <span class="op">=</span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Brachypteryx_major'</span>, <span class="st">'Asthenes_perijana'</span>, <span class="st">'Ciridops_anna'</span>,</span>
-<span>                   <span class="st">'Leiothlypis_ruficapilla'</span>, <span class="st">'Reinwardtoena_reinwardti'</span>,</span>
-<span>                   <span class="st">'Garrulax_caerulatus'</span>, <span class="st">'Buteo_rufofuscus'</span>, <span class="st">'Sylvia_mystacea'</span>,</span>
-<span>                   <span class="st">'Telophorus_viridis'</span>, <span class="st">'Trachyphonus_darnaudii'</span><span class="op">)</span></span>
-<span><span class="va">sp_tree_4</span> <span class="op">=</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">bird_species</span>, taxon <span class="op">=</span> <span class="st">'bird'</span><span class="op">)</span></span>
-<span><span class="va">sp_tree_4</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt; 5 of 10 species are already in the megatree</span></span>
-<span><span class="co">#&gt; 4 of 10 species will be grafted at genus level</span></span>
-<span><span class="co">#&gt; 1 of 10 species will be grafted at family level</span></span>
-<span><span class="co">#&gt; 100 phylogenetic trees</span></span></code></pre>
-  </main>
+<p>For a large phylogeny that you will use many times, prepare it once
+with <code><a href="../reference/add_root_info.html">rtrees::add_root_info()</a></code> and a classification of all
+its genera. It then works like the mega-trees of <code>megatrees</code>:
+use it with <code>tree =</code> and leave
+<code>tree_by_user = FALSE</code>.</p>
+</div>
+<div class="section level2">
+<h2 id="a-set-of-posterior-mega-trees">A set of posterior mega-trees<a class="anchor" aria-label="anchor" href="#a-set-of-posterior-mega-trees"></a>
+</h2>
+<p><code><a href="../reference/get_tree.html">rtrees::get_tree()</a></code> works the same way with a set of
+mega-trees (class <code>multiPhylo</code>), such as the 100 posterior
+trees used by default for birds, amphibians, mammals, reptiles, and
+sharks and rays. The result is a <code>multiPhylo</code> with one
+phylogeny per mega-tree. The posterior trees are downloaded from GitHub
+the first time they are used (this requires the <code>piggyback</code>
+package) and cached for later use.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">bird_species</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Brachypteryx_major'</span>, <span class="st">'Asthenes_perijana'</span>, <span class="st">'Ciridops_anna'</span>,</span>
+<span>                  <span class="st">'Leiothlypis_ruficapilla'</span>, <span class="st">'Reinwardtoena_reinwardti'</span>,</span>
+<span>                  <span class="st">'Garrulax_caerulatus'</span>, <span class="st">'Buteo_rufofuscus'</span>, <span class="st">'Sylvia_mystacea'</span>,</span>
+<span>                  <span class="st">'Telophorus_viridis'</span>, <span class="st">'Trachyphonus_darnaudii'</span><span class="op">)</span></span>
+<span><span class="va">sp_tree_4</span> <span class="op">&lt;-</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">bird_species</span>, taxon <span class="op">=</span> <span class="st">'bird'</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Downloading tree_bird_n100.rda (~18 MB) to local cache...</span></span>
+<span><span class="co">#&gt; ⠙ 2 items, page 1 | 3ms</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 3 species added at genus level (*)</span></span>
+<span><span class="co">#&gt; 2 species added at family level (**)</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sp_tree_4</span></span>
+<span><span class="co">#&gt; 100 phylogenetic trees</span></span></code></pre></div>
+<p>By default (<code>mc_cores = 1</code>), the mega-trees are processed
+one after another, which takes a few seconds for 100 trees and a short
+species list. For many trees and long species lists, use several cores,
+e.g. <code>mc_cores = parallelly::availableCores() - 2</code> to leave
+two cores for other tasks; starting the parallel workers takes a few
+seconds itself.</p>
+</div>
+<div class="section level2">
+<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</h2>
+<p>Carruthers, T., Baker, W. J., Eiserhardt, W. L., Forest, F., Zuntini,
+A. R., Miller, J. T., &amp; Smith, S. A. (2026). A large phylogenetic
+tree for euphyllophytes. <em>Applications in Plant Sciences</em>,
+e70092. <a href="https://doi.org/10.1002/aps3.70092" class="external-link uri">https://doi.org/10.1002/aps3.70092</a></p>
+<p>Smith, S. A., &amp; Brown, J. W. (2018). Constructing a broadly
+inclusive seed plant phylogeny. <em>American Journal of Botany</em>,
+105(3), 302–314. <a href="https://doi.org/10.1002/ajb2.1019" class="external-link uri">https://doi.org/10.1002/ajb2.1019</a></p>
+</div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside>
 </div>
 
 

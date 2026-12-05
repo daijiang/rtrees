@@ -3,7 +3,7 @@
 ### All vignettes
 
 - [Grafting
-  Scenarios](https://daijiang.github.io/rtrees/articles/grafting_scenarios.md):
+  scenarios](https://daijiang.github.io/rtrees/articles/grafting_scenarios.md):
 - [Non-monophyletic genera and
   families](https://daijiang.github.io/rtrees/articles/Non-monophyletic-groups.md):
 - [Simple

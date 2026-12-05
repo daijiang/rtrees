@@ -18,7 +18,7 @@
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grafting_scenarios.html">Grafting Scenarios</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/grafting_scenarios.html">Grafting scenarios</a></li>
     <li><a class="dropdown-item" href="../articles/Non-monophyletic-groups.html">Non-monophyletic genera and families</a></li>
     <li><a class="dropdown-item" href="../articles/Simple_example.html">Simple example</a></li>
     <li><a class="dropdown-item" href="../articles/speed.html">Speed comparisons</a></li>
@@ -70,6 +70,9 @@
 <code><a href="../reference/get_one_tree.html">get_one_tree()</a></code> works without <code>taxon</code>, which is now optional as documented.</li>
 <li>
 <code><a href="../reference/get_tree.html">get_tree()</a></code> restores the user’s <code>future</code> plan when it ran in parallel.</li>
+<li>With several mega-trees processed one after another, <code><a href="../reference/get_tree.html">get_tree()</a></code> shows the messages about grafted species once, not once per mega-tree, and a progress bar over the mega-trees, as it does in parallel.</li>
+<li>
+<code>taxa_supported</code> no longer prints with a <code>.match.hash</code> attribute after a call of <code><a href="../reference/get_tree.html">get_tree()</a></code>.</li>
 <li>Intergeneric hybrids written <code>X_Nothogenus_epithet</code> (or <code>×Nothogenus_...</code>) belong to their nothogenus. They were all read as one genus “X”: in <code>tree_plant_otl</code>, 14 hybrids from different families formed a genus “X” placed in Orchidaceae, with a basal node near the angiosperm root.</li>
 </ul></div>
 <div class="section level3">
