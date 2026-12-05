@@ -36,7 +36,7 @@
 #' - For reptile, the mega-trees are loaded via [megatrees::get_tree_reptile_n100()].
 #' - For shark, ray, and chimaeras, the mega-trees are loaded via [megatrees::get_tree_shark_ray_n100()].
 #'
-#' @param taxon The taxon of species in the `sp_list`. Currently, can be `amphibian`, `bird`, `fish`, `mammal`, `plant`, `reptile`, or `shark_ray`.
+#' @param taxon The taxon of species in the `sp_list`. Currently, can be `amphibian`, `bee`, `bird`, `butterfly`, `fish`, `mammal`, `plant`, `reptile`, or `shark_ray` (see [taxa_supported]).
 #' @param scenario How to insert a species into the mega-tree?
 #' - In both scenarioes, if there is only 1 species in the genus or family, a new node will be inserted to
 #' the middle point of this only species' branch length and the new species will be attached to this new
@@ -183,12 +183,27 @@ get_tree <- function(sp_list, tree, taxon = NULL,
       out <- c(list(out0), out)
       names(out) <- names(tree)
     } else {
-      ## TO DO: test .progress issue with lapply()
-      out <- lapply(tree, get_one_tree,
-        sp_list = sp_list, taxon = taxon,
-        scenario = scenario, show_grafted = show_grafted,
-        tree_by_user = tree_by_user, .progress = .progress, dt = dt
-      )
+      # messages of the first tree only, as in parallel, then one progress
+      # bar over the other trees
+      one_tree <- function(tr, .progress) {
+        get_one_tree(sp_list,
+          tree = tr, taxon = taxon,
+          scenario = scenario, show_grafted = show_grafted,
+          tree_by_user = tree_by_user, .progress = .progress, dt = dt
+        )
+      }
+      out <- vector("list", length(tree))
+      out[[1]] <- one_tree(tree[[1]], .progress)
+      if (length(tree) > 1) {
+        progress <- create_progress_bar(.progress)
+        progress$init(length(tree) - 1)
+        for (i in seq_along(tree)[-1]) {
+          out[[i]] <- suppressMessages(one_tree(tree[[i]], "none"))
+          progress$step()
+        }
+        progress$term()
+      }
+      names(out) <- names(tree)
     }
 
     class(out) <- "multiPhylo"

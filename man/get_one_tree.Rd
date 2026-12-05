@@ -43,7 +43,7 @@ mega-phylogeny (or a set of 100 randomly selected posterior phylogenies) will be
 \item For shark, ray, and chimaeras, the mega-trees are loaded via \code{\link[megatrees:get_tree_shark_ray_n100]{megatrees::get_tree_shark_ray_n100()}}.
 }}
 
-\item{taxon}{The taxon of species in the \code{sp_list}. Currently, can be \code{amphibian}, \code{bird}, \code{fish}, \code{mammal}, \code{plant}, \code{reptile}, or \code{shark_ray}.}
+\item{taxon}{The taxon of species in the \code{sp_list}. Currently, can be \code{amphibian}, \code{bee}, \code{bird}, \code{butterfly}, \code{fish}, \code{mammal}, \code{plant}, \code{reptile}, or \code{shark_ray} (see \link{taxa_supported}).}
 
 \item{scenario}{How to insert a species into the mega-tree?
 \itemize{

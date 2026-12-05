@@ -49,6 +49,11 @@ including `random_below_basal` with the same random seed.
 * `get_tree()` returns a `multiPhylo` (not `NULL`) for a list of one tree.
 * `get_one_tree()` works without `taxon`, which is now optional as documented.
 * `get_tree()` restores the user's `future` plan when it ran in parallel.
+* With several mega-trees processed one after another, `get_tree()` shows the
+  messages about grafted species once, not once per mega-tree, and a progress
+  bar over the mega-trees, as it does in parallel.
+* `taxa_supported` no longer prints with a `.match.hash` attribute after a
+  call of `get_tree()`.
 * Intergeneric hybrids written `X_Nothogenus_epithet` (or `×Nothogenus_...`)
   belong to their nothogenus. They were all read as one genus "X": in
   `tree_plant_otl`, 14 hybrids from different families formed a genus "X"

@@ -345,6 +345,21 @@ test_that("a multiPhylo of length 1 returns a multiPhylo, not NULL", {
   expect_length(out, 1)
 })
 
+test_that("several trees in sequence show the grafting messages once", {
+  mp = c(rosaceae_tree, rosaceae_tree, rosaceae_tree)
+  class(mp) = "multiPhylo"
+  msgs = character(0)
+  out = withCallingHandlers(
+    suppressWarnings(get_tree(c("Rosa_setigera", "Rosa_novus"), tree = mp,
+                              tree_by_user = TRUE, .progress = "none")),
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    })
+  expect_length(out, 3)
+  expect_equal(sum(grepl("added at genus level", msgs)), 1)
+})
+
 test_that("get_one_tree() works without `taxon`", {
   tt = suppressMessages(suppressWarnings(
     get_one_tree(c("Rosa_setigera", "Rosa_novus"), tree = rosaceae_tree,

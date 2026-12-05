@@ -122,7 +122,7 @@ sp_list_df <- function(sp_list, taxon) {
     out <- sp_list
   }
 
-  if (!taxon %fin% rtrees::taxa_supported) {
+  if (!taxon %in% rtrees::taxa_supported) {
     stop(
       "Sorry but only the following taxon groups are supported: ",
       paste(rtrees::taxa_supported, collapse = ", "),
