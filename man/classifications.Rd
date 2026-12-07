@@ -17,7 +17,7 @@ Genus and family information of different groups of taxon.
 + based on \href{https://github.com/jinyizju/V.PhyloMaker/tree/master/data}{\code{V.PhyloMaker::nodes.info.1}}
 + based on The Plant List
 + \href{https://github.com/traitecoevo/taxonlookup}{taxonlookup}
-+ \href{http://plantsoftheworldonline.org/}{Plants of the World online}
++ Plants of the World Online (POWO, Royal Botanic Gardens, Kew)
 \item Fish classification information was based on FishBase. There are 4,825 genus in this file.
 \url{https://fishtreeoflife.org/downloads/PFC_taxonomy.csv.xz}
 \item Bee classification information was from \href{http://beetreeoflife.org/nomenclature/}{Bee Tree of Life}. Note that we used 'Subfamily' in their nomenclature file as "family" here. If a genus' Subfamily is missing, we used its Family.
