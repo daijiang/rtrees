@@ -1,8 +1,9 @@
-# Get one or multiple trees from megatree(s)
+# Derive phylogenies from one or more mega-trees
 
-For some taxa groups, there are multiple posterior megatrees. It is a
-common task to derive a phylogeny from each of these (or a random subset
-of) megatrees.
+For a list of species, generate a phylogeny from a mega-tree, or one
+phylogeny per mega-tree from a set of mega-trees (e.g., posterior
+trees). If a species is not in the mega-tree, it is grafted onto the
+mega-tree following one of two scenarios (see `scenario`).
 
 ## Usage
 
@@ -57,7 +58,7 @@ get_tree(
     with the bootstrap option loaded via
     [`megatrees::get_tree_bee_n100()`](https://rdrr.io/pkg/megatrees/man/get_tree_bee_n100.html).
 
-  - For butterfly, the mega-tee is
+  - For butterfly, the mega-tree is
     [megatrees::tree_butterfly](https://rdrr.io/pkg/megatrees/man/tree_butterfly.html).
 
   - For bird, the mega-trees are loaded via
@@ -72,7 +73,7 @@ get_tree(
     [`megatrees::get_tree_mammal_n100_vertlife()`](https://rdrr.io/pkg/megatrees/man/get_tree_mammal_n100_vertlife.html),
     with
     [`megatrees::get_tree_mammal_n100_phylacine()`](https://rdrr.io/pkg/megatrees/man/get_tree_mammal_n100_phylacine.html)
-    be the other option.
+    as the other option.
 
   - For plant, the default mega-tree is
     [megatrees::tree_plant_otl](https://rdrr.io/pkg/megatrees/man/tree_plant_otl.html)
@@ -99,7 +100,7 @@ get_tree(
 
   How to insert a species into the mega-tree?
 
-  - In both scenarioes, if there is only 1 species in the genus or
+  - In both scenarios, if there is only 1 species in the genus or
     family, a new node will be inserted to the middle point of this only
     species' branch length and the new species will be attached to this
     new node.
@@ -125,9 +126,12 @@ get_tree(
 
 - tree_by_user:
 
-  Is the mega-tree provided by user? Default is `FALSE` but it will be
-  automatically set to `TRUE` when the class of `tree` is `multiPhylo`
-  since we don't provide any such mega-trees here.
+  Is the mega-tree provided by user? Default is `FALSE` but it is set to
+  `TRUE` automatically when `tree` has no genus and family root
+  information (`tree$genus_family_root`, see
+  [`add_root_info()`](https://daijiang.github.io/rtrees/reference/add_root_info.md)),
+  as is the case for a mega-tree that does not come from the `megatrees`
+  package.
 
 - mc_cores:
 
@@ -147,7 +151,7 @@ get_tree(
   Which fish tree do you want to use? If it is "timetree" (default), it
   will be the smaller time tree with 11638 species that all have
   sequence data; if it is "all-taxon", then it will be the 100 larger
-  posterior phylogenies with 31516 soecues.
+  posterior phylogenies with 31516 species.
 
 - mammal_tree:
 
@@ -175,9 +179,7 @@ get_tree(
 
 - dt:
 
-  Whether to use data.table version to bind tips
-  [bind_tip](https://daijiang.github.io/rtrees/reference/bind_tip.md).
-  The default is `TRUE` as it maybe slightly faster.
+  Deprecated and ignored.
 
 ## Value
 
@@ -185,14 +187,6 @@ A phylogeny for the species required, with class `phylo`; or a list of
 phylogenies with class `multiPhylo` depends on the input `tree`. Within
 each phylogeny, the grafted status of all species was saved as a data
 frame named as "graft_status".
-
-## Details
-
-Derive a phylogeny from a mega-tree
-
-For a list of species, generate a phylogeny or multiple phylogenies from
-a provided mega-tree or mega-trees. If a species is not in the
-mega-tree, it will be grafted to the mega-tree with two scenarios.
 
 ## Examples
 

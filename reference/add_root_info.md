@@ -36,11 +36,11 @@ add_root_info(
 
 - genus_list:
 
-  An optinoal subset list of genus to find root information.
+  An optional subset list of genus to find root information.
 
 - family_list:
 
-  An optinoal subset list of family to find root information. This
+  An optional subset list of family to find root information. This
   should be for species that do not have co-genus in the tree.
 
 - show_warning:

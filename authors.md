@@ -7,9 +7,12 @@
 
 ## Citation
 
-Li Daijiang. rtrees: an R package to assemble phylogenetic trees from
-mega-trees. 2023. Ecography, 2023(7): e06643.
-https://github.com/daijiang/rtrees
+Source:
+[`inst/CITATION`](https://github.com/daijiang/rtrees/blob/master/inst/CITATION)
+
+Li, D. (2023). rtrees: an R package to assemble phylogenetic trees from
+megatrees. Ecography, 2023(7), e06643.
+https://doi.org/10.1111/ecog.06643
 
     @Article{,
       title = {rtrees: an R package to assemble phylogenetic trees from megatrees},
@@ -19,5 +22,5 @@ https://github.com/daijiang/rtrees
       volume = {2023},
       number = {7},
       pages = {e06643},
-      url = {https://github.com/daijiang/rtrees},
+      doi = {10.1111/ecog.06643},
     }

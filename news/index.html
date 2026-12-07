@@ -26,6 +26,7 @@
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/daijiang/rtrees/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -35,7 +36,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-
+      <small>Source: <a href="https://github.com/daijiang/rtrees/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
     <div class="section level2">
@@ -47,20 +48,36 @@
 <code><a href="../reference/get_tree.html">get_tree()</a></code> now processes a list of mega-trees one after another by default (<code>mc_cores = 1</code>). Starting parallel workers takes a few seconds, so set <code>mc_cores</code> higher only for many trees or long species lists, e.g. <code>mc_cores = parallelly::availableCores() - 2</code>.</li>
 </ul></div>
 <div class="section level3">
+<h3 id="classifications-2-1-0">Classifications<a class="anchor" aria-label="anchor" href="#classifications-2-1-0"></a></h3>
+<ul><li>
+<code>classifications</code> now gives one family per genus. In rtrees 2.0.2, 335 plant genera were listed under two families (e.g., <em>Muscari</em> in both Asparagaceae and Hyacinthaceae); WCVP families are kept, with a few hand-checked corrections (<code>data-raw/family_overrides.csv</code>). Species of these genera may be grafted onto a different family than in rtrees 2.0.2.</li>
+<li>
+<code><a href="../reference/sp_list_df.html">sp_list_df()</a></code> warns when a genus still has more than one family in the classification, and <code><a href="../reference/get_tree.html">get_tree()</a></code> grafts such a species once, preferring a family that the mega-tree has.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="grafting-at-family-level-2-1-0">Grafting at family level<a class="anchor" aria-label="anchor" href="#grafting-at-family-level-2-1-0"></a></h3>
 <ul><li>
 <code><a href="../reference/add_root_info.html">add_root_info()</a></code> gains <code>ignore_stray_tips = TRUE</code>: a few stray tips of a family (homonyms, misclassified or misplaced tips) that sit among many tips of other families are left out when finding the family’s basal node, which they made far too old. For example, in the plant mega-trees the Rosaceae basal node moved from 123.7 to 94.6 Ma (<em>Nuttallia rhizomata</em>, a Loasaceae homonym) and Aquifoliaceae from 144.4 to 17.3 Ma (a misplaced <em>Ilex</em> tip). Small early-diverging lineages of a family are never left out, and genera are not affected. The tips left out are in the <code>"stray_tips"</code> attribute of <code>genus_family_root</code>; set <code>ignore_stray_tips = FALSE</code> for the former behaviour, the most inclusive common ancestor described in Li (2023). The plant mega-trees of ‘megatrees’ 1.0.4 were rebuilt this way. The vignette “Non-monophyletic genera and families” explains this and how to rebuild a mega-tree without it.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="speed-2-1-0">Speed<a class="anchor" aria-label="anchor" href="#speed-2-1-0"></a></h3>
-<p>Apart from the bug fixes below, results are identical to rtrees 2.0.3, including <code>random_below_basal</code> with the same random seed.</p>
+<p>Apart from the changes to <code>classifications</code> above and the bug fixes below, results are identical to rtrees 2.0.2, including <code>random_below_basal</code> with the same random seed.</p>
 <ul><li>Grafting species onto a mega-tree no longer slows down as the mega-tree gets larger. For 3,000 species on the plant mega-tree, <code>random_below_basal</code> went from 29 s to 1.6 s and <code>at_basal_node</code> from 1.5 s to 0.7 s.</li>
 <li>
 <code><a href="../reference/add_root_info.html">add_root_info()</a></code> finds the basal nodes of all genera and families in one pass over the tree: about 0.7 s instead of 60 s for all tips of the plant mega-tree.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-2-1-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-2-1-0"></a></h3>
-<ul><li>A species missing from the mega-tree that matched a subspecies or variety tip (<code>Genus_species_subsp</code>) could be grafted a second time and reported as grafted, instead of simply taking the place of that tip.</li>
+<ul><li>A species whose genus has two families in the classification could be grafted twice, reported as skipped although it was grafted, and shift the tip labels of the species grafted after it.</li>
+<li>Species names with non-ASCII characters (e.g., hybrid signs, diacritics) are matched to the mega-tree tips and marked as grafted correctly.</li>
+<li>White space around species names is removed: <code>"Rosa setigera "</code> became <code>Rosa_setigera_</code> and was grafted as a new species instead of matching <code>Rosa_setigera</code>. White space around the genus, family, <code>close_sp</code>, and <code>close_genus</code> columns is removed too.</li>
+<li>Missing species names (<code>NA</code> or <code>""</code>) are dropped with a warning instead of giving a misleading error.</li>
+<li>Fewer than two species (or fewer than two that can be placed on the mega-tree) give a clear error instead of an error from ‘castor’ (or <code>NULL</code> for an empty list).</li>
+<li>An empty <code>close_genus</code> (<code>""</code>) no longer warns that the genus is not in the phylogeny.</li>
+<li>
+<code>mc_cores</code> larger than the number of cores no longer asks for 0 workers on a machine with a single core.</li>
+<li>Derived trees store <code>Nnode</code> as an integer, as <code><a href="https://rdrr.io/pkg/ape/man/checkValidPhylo.html" class="external-link">ape::checkValidPhylo()</a></code> expects.</li>
+<li>A species missing from the mega-tree that matched a subspecies or variety tip (<code>Genus_species_subsp</code>) could be grafted a second time and reported as grafted, instead of simply taking the place of that tip.</li>
 <li>Subspecies tips are matched on the literal species name, so names such as <code>Allium_sp.</code> no longer match tips such as <code>Allium_spx_...</code>.</li>
 <li>
 <code>close_genus</code> works with a user-provided tree when the close genus belongs to another family than the species.</li>
@@ -77,7 +94,13 @@
 </ul></div>
 <div class="section level3">
 <h3 id="other-changes-2-1-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-2-1-0"></a></h3>
-<ul><li>Requires ‘megatrees’ 1.0.4 or later, whose plant mega-trees have the corrected root information.</li>
+<ul><li>A mega-tree without root information (<code>tree$genus_family_root</code>) is treated as a user’s tree, so a single user tree no longer needs <code>tree_by_user = TRUE</code> (as was already the case for a list of trees).</li>
+<li>The <code>dt</code> argument of <code><a href="../reference/get_tree.html">get_tree()</a></code> and <code><a href="../reference/get_one_tree.html">get_one_tree()</a></code>, and the <code>use_castor</code> and <code>sequential</code> arguments of <code><a href="../reference/bind_tip.html">bind_tip()</a></code>, are deprecated and ignored. <code><a href="../reference/bind_tip.html">bind_tip()</a></code> no longer computes the descendants of the target node, which it did not use.</li>
+<li>
+<code><a href="../reference/bind_tip.html">bind_tip()</a></code> and <code><a href="../reference/bind_tip_df.html">bind_tip_df()</a></code> give a clear error when <code>where</code> is not a tip or node label of the tree.</li>
+<li>‘data.table’ is no longer imported.</li>
+<li>Tests no longer download mega-trees from GitHub on CRAN; the code for several mega-trees is tested with mega-trees bundled with ‘megatrees’.</li>
+<li>Requires ‘megatrees’ 1.0.4 or later, whose plant mega-trees have the corrected root information.</li>
 <li>Clear error messages for an unknown <code>taxon</code> without a <code>tree</code>, a mega-tree without branch lengths, and a <code>tree</code> that is not a phylogeny.</li>
 <li>Uses <code><a href="https://parallelly.futureverse.org/reference/availableCores.html" class="external-link">parallelly::availableCores()</a></code> instead of the deprecated <code><a href="https://parallelly.futureverse.org/reference/availableCores.html" class="external-link">future::availableCores()</a></code>; ‘parallelly’ is now imported.</li>
 </ul></div>

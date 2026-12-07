@@ -21,6 +21,10 @@ Useful links:
 
 - <https://daijiang.github.io/rtrees/>
 
+- <https://github.com/daijiang/rtrees>
+
+- Report bugs at <https://github.com/daijiang/rtrees/issues>
+
 ## Author
 
 Daijiang Li <daijianglee@gmail.com>

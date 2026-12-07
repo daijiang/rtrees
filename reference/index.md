@@ -3,7 +3,7 @@
 ## Main function
 
 - [`get_tree()`](https://daijiang.github.io/rtrees/reference/get_tree.md)
-  : Get one or multiple trees from megatree(s)
+  : Derive phylogenies from one or more mega-trees
 
 ## Other helper functions
 

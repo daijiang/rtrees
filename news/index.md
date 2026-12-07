@@ -13,6 +13,21 @@
   set `mc_cores` higher only for many trees or long species lists, e.g.
   `mc_cores = parallelly::availableCores() - 2`.
 
+### Classifications
+
+- `classifications` now gives one family per genus. In rtrees 2.0.2, 335
+  plant genera were listed under two families (e.g., *Muscari* in both
+  Asparagaceae and Hyacinthaceae); WCVP families are kept, with a few
+  hand-checked corrections (`data-raw/family_overrides.csv`). Species of
+  these genera may be grafted onto a different family than in rtrees
+  2.0.2.
+- [`sp_list_df()`](https://daijiang.github.io/rtrees/reference/sp_list_df.md)
+  warns when a genus still has more than one family in the
+  classification, and
+  [`get_tree()`](https://daijiang.github.io/rtrees/reference/get_tree.md)
+  grafts such a species once, preferring a family that the mega-tree
+  has.
+
 ### Grafting at family level
 
 - [`add_root_info()`](https://daijiang.github.io/rtrees/reference/add_root_info.md)
@@ -33,8 +48,9 @@
 
 ### Speed
 
-Apart from the bug fixes below, results are identical to rtrees 2.0.3,
-including `random_below_basal` with the same random seed.
+Apart from the changes to `classifications` above and the bug fixes
+below, results are identical to rtrees 2.0.2, including
+`random_below_basal` with the same random seed.
 
 - Grafting species onto a mega-tree no longer slows down as the
   mega-tree gets larger. For 3,000 species on the plant mega-tree,
@@ -46,6 +62,28 @@ including `random_below_basal` with the same random seed.
 
 ### Bug fixes
 
+- A species whose genus has two families in the classification could be
+  grafted twice, reported as skipped although it was grafted, and shift
+  the tip labels of the species grafted after it.
+- Species names with non-ASCII characters (e.g., hybrid signs,
+  diacritics) are matched to the mega-tree tips and marked as grafted
+  correctly.
+- White space around species names is removed: `"Rosa setigera "` became
+  `Rosa_setigera_` and was grafted as a new species instead of matching
+  `Rosa_setigera`. White space around the genus, family, `close_sp`, and
+  `close_genus` columns is removed too.
+- Missing species names (`NA` or `""`) are dropped with a warning
+  instead of giving a misleading error.
+- Fewer than two species (or fewer than two that can be placed on the
+  mega-tree) give a clear error instead of an error from ‘castor’ (or
+  `NULL` for an empty list).
+- An empty `close_genus` (`""`) no longer warns that the genus is not in
+  the phylogeny.
+- `mc_cores` larger than the number of cores no longer asks for 0
+  workers on a machine with a single core.
+- Derived trees store `Nnode` as an integer, as
+  [`ape::checkValidPhylo()`](https://rdrr.io/pkg/ape/man/checkValidPhylo.html)
+  expects.
 - A species missing from the mega-tree that matched a subspecies or
   variety tip (`Genus_species_subsp`) could be grafted a second time and
   reported as grafted, instead of simply taking the place of that tip.
@@ -74,6 +112,27 @@ including `random_below_basal` with the same random seed.
 
 ### Other changes
 
+- A mega-tree without root information (`tree$genus_family_root`) is
+  treated as a user’s tree, so a single user tree no longer needs
+  `tree_by_user = TRUE` (as was already the case for a list of trees).
+- The `dt` argument of
+  [`get_tree()`](https://daijiang.github.io/rtrees/reference/get_tree.md)
+  and
+  [`get_one_tree()`](https://daijiang.github.io/rtrees/reference/get_one_tree.md),
+  and the `use_castor` and `sequential` arguments of
+  [`bind_tip()`](https://daijiang.github.io/rtrees/reference/bind_tip.md),
+  are deprecated and ignored.
+  [`bind_tip()`](https://daijiang.github.io/rtrees/reference/bind_tip.md)
+  no longer computes the descendants of the target node, which it did
+  not use.
+- [`bind_tip()`](https://daijiang.github.io/rtrees/reference/bind_tip.md)
+  and
+  [`bind_tip_df()`](https://daijiang.github.io/rtrees/reference/bind_tip_df.md)
+  give a clear error when `where` is not a tip or node label of the
+  tree.
+- ‘data.table’ is no longer imported.
+- Tests no longer download mega-trees from GitHub on CRAN; the code for
+  several mega-trees is tested with mega-trees bundled with ‘megatrees’.
 - Requires ‘megatrees’ 1.0.4 or later, whose plant mega-trees have the
   corrected root information.
 - Clear error messages for an unknown `taxon` without a `tree`, a
