@@ -5,8 +5,8 @@ Genus and family information of different groups of taxon.
 - Plant classification information. Its sources include: + based on
   [`V.PhyloMaker::nodes.info.1`](https://github.com/jinyizju/V.PhyloMaker/tree/master/data) +
   based on The Plant List +
-  [taxonlookup](https://github.com/traitecoevo/taxonlookup) + [Plants of
-  the World online](http://plantsoftheworldonline.org/)
+  [taxonlookup](https://github.com/traitecoevo/taxonlookup) + Plants of
+  the World Online (POWO, Royal Botanic Gardens, Kew)
 
 - Fish classification information was based on FishBase. There are 4,825
   genus in this file.
