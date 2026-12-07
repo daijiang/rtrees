@@ -1,14 +1,21 @@
+## Submission
+
+This is an update of rtrees (2.0.2 -> 2.1.0): faster grafting and
+`add_root_info()`, corrected family basal nodes, an updated classification
+table, and several bug fixes (see NEWS.md). It requires megatrees >= 1.0.4,
+which is now on CRAN.
+
 ## Test environments
 
-- macOS 26.3.1 (local), R 4.6.0
-- win-builder (R-release) -- via `devtools::check_win_release()`
+- macOS 27.0.1 (local, aarch64), R 4.6.0
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 notes
+0 errors | 0 warnings | 0 notes
 
-- NOTE: "New submission" -- this is the first submission of this package to CRAN.
+Tests that download mega-trees from GitHub are skipped on CRAN.
 
-## Downstream dependencies
+## Reverse dependencies
 
-None -- this is a new package with no reverse dependencies.
+megatrees (Suggests: rtrees). Its tests that use rtrees were run against this
+version and pass; they are skipped on CRAN.

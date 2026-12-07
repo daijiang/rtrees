@@ -1,5 +1,3 @@
-context("Bug fix regression tests")
-
 # Small user-provided trees used across multiple tests below.
 # rosaceae_tree: ultrametric, 5 tips, 2 genera (Rosa, Rubus)
 rosaceae_tree = ape::read.tree(text = paste0(
@@ -456,4 +454,83 @@ test_that("stray tips are left out of a family's basal node, early lineages are 
   # genera are never affected
   attr(gfr, "stray_tips") = NULL
   expect_equal(gfr[!is.na(gfr$genus), ], gfr0[!is.na(gfr0$genus), ])
+})
+
+# -----------------------------------------------------------------------
+# Input cleaning and checks (rtrees 2.1.0)
+# -----------------------------------------------------------------------
+
+test_that("white space around species names is removed", {
+  sp = sp_list_df(c(" Rosa setigera ", "Rosa  arkansana\t"))
+  expect_equal(sp$species, c("Rosa_setigera", "Rosa_arkansana"))
+  sp = sp_list_df(data.frame(species = "Rosa setigera ", genus = " Rosa", family = "Rosaceae "))
+  expect_equal(sp$species, "Rosa_setigera")
+  expect_equal(sp$genus, "Rosa")
+  expect_equal(sp$family, "Rosaceae")
+  # an existing species with a trailing space is matched, not grafted
+  tt = suppressMessages(suppressWarnings(
+    get_tree(c("Rosa setigera ", "Rosa_arkansana"), tree = rosaceae_tree, tree_by_user = TRUE)))
+  expect_setequal(tt$tip.label, c("Rosa_setigera", "Rosa_arkansana"))
+  expect_true(all(tt$graft_status$status == "existing species in the megatree"))
+})
+
+test_that("missing species names are dropped with a warning", {
+  expect_warning(sp <- sp_list_df(c("Rosa_setigera", NA, "", "Rosa_arkansana")),
+                 "2 species name")
+  expect_equal(sp$species, c("Rosa_setigera", "Rosa_arkansana"))
+  expect_warning(
+    tt <- suppressMessages(get_tree(c("Rosa_setigera", NA, "Rosa_novus"),
+                                    tree = rosaceae_tree, tree_by_user = TRUE)),
+    "missing")
+  expect_setequal(tt$tip.label, c("Rosa_setigera", "Rosa_novus"))
+})
+
+test_that("fewer than two species give a clear error", {
+  expect_error(get_tree(character(0), tree = rosaceae_tree, tree_by_user = TRUE),
+               "At least two species")
+  expect_error(get_tree("Rosa_novus", tree = rosaceae_tree, tree_by_user = TRUE),
+               "At least two species")
+  # two species, but one has no co-family species in the tree
+  sp = data.frame(species = c("Rosa_novus", "Pinus_novus"), genus = c("Rosa", "Pinus"),
+                  family = c("Rosaceae", "Pinaceae"))
+  expect_error(suppressMessages(suppressWarnings(
+    get_tree(sp, tree = rosaceae_tree, tree_by_user = TRUE))), "Fewer than two")
+})
+
+test_that("an empty close_genus does not warn", {
+  sp = data.frame(species = c("Rosa_novus", "Rubus_novus"), genus = c("Rosa", "Rubus"),
+                  family = "Rosaceae", close_genus = c("", NA))
+  expect_no_warning(suppressMessages(
+    get_tree(sp, tree = rosaceae_tree, tree_by_user = TRUE)))
+})
+
+test_that("a user tree is recognised without tree_by_user = TRUE", {
+  tt = suppressMessages(suppressWarnings(
+    get_tree(c("Rosa_setigera", "Rosa_novus"), tree = rosaceae_tree)))
+  expect_setequal(tt$tip.label, c("Rosa_setigera", "Rosa_novus"))
+})
+
+test_that("deprecated arguments warn", {
+  expect_warning(suppressMessages(
+    get_tree(c("Rosa_setigera", "Rosa_novus"), tree = rosaceae_tree,
+             tree_by_user = TRUE, dt = FALSE)), "deprecated")
+  expect_warning(bind_tip(rosaceae_tree, where = "Rosa_setigera", tip_label = "X_y",
+                          sequential = FALSE), "deprecated")
+})
+
+test_that("bind_tip() errors on an unknown location", {
+  expect_error(bind_tip(rosaceae_tree, where = "Nope", tip_label = "X_y"),
+               "not a tip or node label")
+  expect_error(bind_tip_df(rosaceae_tree, where = "Nope", tip_label = "X_y"),
+               "not a tip or node label")
+})
+
+test_that("derived trees are valid phylo objects", {
+  set.seed(1)
+  tt = suppressMessages(suppressWarnings(
+    get_tree(c("Rosa_setigera", "Rosa_novus", "Rubus_novus"), tree = rosaceae_tree,
+             tree_by_user = TRUE, scenario = "random_below_basal")))
+  expect_type(tt$Nnode, "integer")
+  out = capture.output(ape::checkValidPhylo(tt))
+  expect_false(any(grepl("MODERATE|FATAL", out)))
 })

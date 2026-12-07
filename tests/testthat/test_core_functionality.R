@@ -1,5 +1,3 @@
-context("Core functionality")
-
 # -----------------------------------------------------------------------
 # 1. Output species set: derived tree must contain exactly the requested
 #    species -- no more, no fewer.
@@ -227,25 +225,25 @@ test_that("sp_list_df maps genus to family correctly for plants", {
 # -----------------------------------------------------------------------
 
 test_that("bird multiPhylo output has correct length and all trees are phylo", {
-  tt = suppressMessages(get_tree(test_bird_list, taxon = "bird"))
+  tt = suppressMessages(get_tree(test_bird_list, tree = bird_trees, taxon = "bird"))
   expect_true(inherits(tt, c("multiPhylo", "list")))
   expect_true(all(sapply(tt, inherits, "phylo")))
 })
 
 test_that("all trees in bird multiPhylo have correct tip count", {
-  tt = suppressMessages(get_tree(test_bird_list, taxon = "bird"))
+  tt = suppressMessages(get_tree(test_bird_list, tree = bird_trees, taxon = "bird"))
   expect_true(all(sapply(tt, ape::Ntip) == nrow(test_bird_list)))
 })
 
 test_that("all trees in bird multiPhylo share the same tip label set", {
-  tt    = suppressMessages(get_tree(test_bird_list, taxon = "bird"))
+  tt    = suppressMessages(get_tree(test_bird_list, tree = bird_trees, taxon = "bird"))
   tips1 = sort(tt[[1]]$tip.label)
   same  = sapply(tt, function(x) identical(sort(x$tip.label), tips1))
   expect_true(all(same))
 })
 
 test_that("get_graft_status works on individual trees from multiPhylo output", {
-  tt = suppressMessages(get_tree(test_bird_list, taxon = "bird", show_grafted = TRUE))
+  tt = suppressMessages(get_tree(test_bird_list, tree = bird_trees, taxon = "bird", show_grafted = TRUE))
   gs = get_graft_status(tt[[1]])
   expect_s3_class(gs, "data.frame")
   expect_true(all(c("tip_label", "species", "status") %in% names(gs)))
@@ -253,7 +251,7 @@ test_that("get_graft_status works on individual trees from multiPhylo output", {
 })
 
 test_that("get_graft_status always returns a table", {
-  tm = suppressMessages(get_tree(test_bird_list, taxon = "bird"))
+  tm = suppressMessages(get_tree(test_bird_list, tree = bird_trees, taxon = "bird"))
   # multiPhylo
   gm = get_graft_status(tm)
   expect_s3_class(gm, "data.frame")

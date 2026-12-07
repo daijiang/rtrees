@@ -38,18 +38,18 @@ Imports:
     parallelly,
     megatrees (>= 1.0.4),
     fastmatch,
-    data.table,
-    Rcpp
+    Rcpp,
+    stats
 LinkingTo:
     Rcpp
 Suggests:
     knitr,
     rmarkdown,
-    testthat,
+    testthat (>= 3.1.5),
     piggyback,
     R.rsp,
     ggplot2
-URL: https://daijiang.github.io/rtrees/
+URL: https://daijiang.github.io/rtrees/, https://github.com/daijiang/rtrees
+BugReports: https://github.com/daijiang/rtrees/issues
 VignetteBuilder: knitr, R.rsp
-Remotes: daijiang/megatrees
 Config/roxygen2/version: 8.0.0

@@ -1,15 +1,9 @@
-#' Get one or multiple trees from megatree(s)
+#' Derive phylogenies from one or more mega-trees
 #'
-#' For some taxa groups, there are multiple posterior megatrees. It is a common
-#' task to derive a phylogeny from each of these (or a random subset of) megatrees.
-#'
-#'
-#'
-#' Derive a phylogeny from a mega-tree
-#'
-#' For a list of species, generate a phylogeny or multiple phylogenies from a
-#' provided mega-tree or mega-trees. If a species is
-#' not in the mega-tree, it will be grafted to the mega-tree with two scenarios.
+#' For a list of species, generate a phylogeny from a mega-tree, or one
+#' phylogeny per mega-tree from a set of mega-trees (e.g., posterior trees). If a
+#' species is not in the mega-tree, it is grafted onto the mega-tree following one
+#' of two scenarios (see `scenario`).
 #'
 #' @param sp_list A character vector or a data frame with at least three columns: species, genus, family. Species column
 #' holds the species for which we want to have a phylogeny. It can also have two optional columns:
@@ -26,10 +20,10 @@
 #'
 #' - For amphibian, the mega-trees are loaded via [megatrees::get_tree_amphibian_n100()].
 #' - For bee, the mega-tree is [megatrees::tree_bee], with the bootstrap option loaded via [megatrees::get_tree_bee_n100()].
-#' - For butterfly, the mega-tee is [megatrees::tree_butterfly].
+#' - For butterfly, the mega-tree is [megatrees::tree_butterfly].
 #' - For bird, the mega-trees are loaded via [megatrees::get_tree_bird_n100()].
 #' - For fish, the mega-tree is [megatrees::tree_fish_12k], with the all-taxon option loaded via [megatrees::get_tree_fish_32k_n50()].
-#' - For mammal, the default mega-trees are loaded via [megatrees::get_tree_mammal_n100_vertlife()], with [megatrees::get_tree_mammal_n100_phylacine()] be the other option.
+#' - For mammal, the default mega-trees are loaded via [megatrees::get_tree_mammal_n100_vertlife()], with [megatrees::get_tree_mammal_n100_phylacine()] as the other option.
 #' - For plant, the default mega-tree is [megatrees::tree_plant_otl] (Smith and Brown 2018);
 #'   [megatrees::tree_plant_Carruthers] (Carruthers et al. 2026) is also available; 100 posterior trees are loaded via
 #'   [megatrees::get_tree_plant_n100_Carruthers()].
@@ -38,7 +32,7 @@
 #'
 #' @param taxon The taxon of species in the `sp_list`. Currently, can be `amphibian`, `bee`, `bird`, `butterfly`, `fish`, `mammal`, `plant`, `reptile`, or `shark_ray` (see [taxa_supported]).
 #' @param scenario How to insert a species into the mega-tree?
-#' - In both scenarioes, if there is only 1 species in the genus or family, a new node will be inserted to
+#' - In both scenarios, if there is only 1 species in the genus or family, a new node will be inserted to
 #' the middle point of this only species' branch length and the new species will be attached to this new
 #' node.
 #' - If `scenario = "at_basal_node"`, a species is attached to the basal node of the same genus or the same family
@@ -51,12 +45,13 @@
 #' @param show_grafted Whether to indicate which species was grafted onto the mega-tree.
 #' If `TRUE`, a `*` will be appended to the species name on the tip if it was grafted within
 #' the same genus; `**` will be appended if it was grafted within the same family.
-#' @param tree_by_user Is the mega-tree provided by user? Default is `FALSE` but it will be automatically set to `TRUE` when the class of `tree` is
-#' `multiPhylo` since we don't provide any such mega-trees here.
+#' @param tree_by_user Is the mega-tree provided by user? Default is `FALSE` but it is set to `TRUE`
+#' automatically when `tree` has no genus and family root information (`tree$genus_family_root`, see
+#' [add_root_info()]), as is the case for a mega-tree that does not come from the `megatrees` package.
 #' @param mc_cores Number of cores for parallel processing when `tree` is a list of trees. The default, 1, processes the trees one after another; starting parallel workers takes a few seconds, so use more cores only for many trees or long species lists (e.g., `mc_cores = parallelly::availableCores() - 2`). The `future` plan in place before the call is restored when it returns.
 #' @param .progress Form of progress bar, default to be text.
 #' @param fish_tree Which fish tree do you want to use? If it is "timetree" (default), it will be the smaller time tree with 11638 species
-#' that all have sequence data; if it is "all-taxon", then it will be the 100 larger posterior phylogenies with 31516 soecues.
+#' that all have sequence data; if it is "all-taxon", then it will be the 100 larger posterior phylogenies with 31516 species.
 #' @param mammal_tree Which set of mammal trees to use? If it is "vertlife" (default), then 100 randomly selected posterior phylogenies provided
 #' by Vertlife will be used; if it is "phylacine", then 100 randomly selected posterior phylogenies provided by PHYLACINE will be used.
 #' @param bee_tree Which bee tree to use? If it is "maximum-likelihood" (default), the a single maximum likelihood tree will be used. If it is "bootstrap", then a set of 100 randomly selected posterior phylogenies will be used. All trees are provided by the [Bee Tree of Life](http://beetreeoflife.org).
@@ -64,7 +59,7 @@
 #'   is used. If `"tree_plant_Carruthers"`, the single best-scoring tree from Carruthers et al. (2026) is used.
 #'   If `"tree_plant_n100_Carruthers"`, 100 randomly selected posterior phylogenies from Carruthers et al. (2026)
 #'   are downloaded and used (large file, ~135 MB, cached after first use).
-#' @param dt Whether to use data.table version to bind tips [bind_tip]. The default is `TRUE` as it maybe slightly faster.
+#' @param dt Deprecated and ignored.
 #' @return A phylogeny for the species required, with class `phylo`;
 #' or a list of phylogenies with class `multiPhylo` depends on the input `tree`. Within each phylogeny, the grafted status of all species was saved as a data frame named as "graft_status".
 #' @export
@@ -92,6 +87,7 @@ get_tree <- function(sp_list, tree, taxon = NULL,
                      plant_tree = c("tree_plant_otl", "tree_plant_Carruthers", "tree_plant_n100_Carruthers"),
                      dt = TRUE) {
   scenario <- match.arg(scenario)
+  if (!missing(dt)) warning("`dt` is deprecated and ignored.", call. = FALSE)
 
   if (missing(tree) & is.null(taxon)) {
     stop("Please specify at least a tree or a taxon group.")
@@ -137,8 +133,7 @@ get_tree <- function(sp_list, tree, taxon = NULL,
     return(get_one_tree(
       sp_list = sp_list, tree = tree, taxon = taxon,
       scenario = scenario, show_grafted = show_grafted,
-      tree_by_user = tree_by_user, .progress = .progress,
-      dt = dt
+      tree_by_user = tree_by_user, .progress = .progress
     ))
   }
 
@@ -152,11 +147,16 @@ get_tree <- function(sp_list, tree, taxon = NULL,
 
     if (is.null(tree[[1]]$genus_family_root)) tree_by_user <- TRUE
 
-    if (mc_cores > 1 && length(tree) > 1) {
-      if (mc_cores > parallelly::availableCores()) {
-        message("The specified mc_cores is larger than what available")
-        mc_cores <- parallelly::availableCores() - 1
+    if (mc_cores > 1) {
+      n_cores <- parallelly::availableCores()
+      if (mc_cores > n_cores) {
+        message("The specified mc_cores is larger than the ", n_cores,
+                " cores available; using ", max(1L, n_cores - 1L), ".")
+        mc_cores <- max(1L, n_cores - 1L)
       }
+    }
+
+    if (mc_cores > 1 && length(tree) > 1) {
       # restore the user's own future plan when done
       old_plan <- future::plan(future::multisession, workers = mc_cores)
       on.exit(future::plan(old_plan), add = TRUE)
@@ -166,7 +166,7 @@ get_tree <- function(sp_list, tree, taxon = NULL,
         tree = tree[[1]], taxon = taxon,
         scenario = scenario, show_grafted = show_grafted,
         tree_by_user = tree_by_user,
-        .progress = "none", dt = dt
+        .progress = "none"
       )
 
       out <- furrr::future_map(tree[-1], function(i) {
@@ -174,7 +174,7 @@ get_tree <- function(sp_list, tree, taxon = NULL,
           tree = i, taxon = taxon,
           scenario = scenario, show_grafted = show_grafted,
           tree_by_user = tree_by_user,
-          .progress = "none", dt = dt
+          .progress = "none"
         ))
         # .progress = "none" # hide progress bar
       }, .progress = TRUE, .options = furrr::furrr_options(seed = TRUE))
@@ -189,7 +189,7 @@ get_tree <- function(sp_list, tree, taxon = NULL,
         get_one_tree(sp_list,
           tree = tr, taxon = taxon,
           scenario = scenario, show_grafted = show_grafted,
-          tree_by_user = tree_by_user, .progress = .progress, dt = dt
+          tree_by_user = tree_by_user, .progress = .progress
         )
       }
       out <- vector("list", length(tree))

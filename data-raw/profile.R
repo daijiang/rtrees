@@ -1,12 +1,12 @@
 # profile.R — identify hot spots in get_one_tree / bind_tip
-# Run from repo root: Rscript profile.R
+# Run from the repo root: Rscript data-raw/profile.R
 suppressPackageStartupMessages({
   library(ape)
   library(devtools)
 })
 devtools::load_all(".", quiet = TRUE)
 
-load("debug_data.RData")
+load("data-raw/debug_data.RData")
 sp_debug <- rtrees::sp_list_df(true_tree$tip.label, taxon = "plant")
 plant_tree <- megatrees::tree_plant_otl
 fish_tree  <- megatrees::tree_fish_12k

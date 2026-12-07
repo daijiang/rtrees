@@ -1,8 +1,9 @@
 #' Derive a phylogeny from a mega-tree
 #' 
-#' For a list of species, generate a phylogeny from a provided mega-tree. If a species is
-#' not in the mega-tree, it will be grafted to the mega-tree with three scenarioes.
-#' 
+#' For a list of species, generate a phylogeny from one mega-tree. If a species is
+#' not in the mega-tree, it is grafted onto the mega-tree following one of two
+#' scenarios (see `scenario`). [get_tree()] calls this function for each mega-tree.
+#'
 #' @inheritParams get_tree
 #' @return A phylogeny for the species required, with class `phylo`.
 #' @importFrom stats setNames
@@ -13,10 +14,14 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
                         show_grafted = FALSE,
                         tree_by_user = FALSE,
                         .progress = "text", dt = TRUE) {
+  if(!missing(dt))
+    warning("`dt` is deprecated and ignored.", call. = FALSE)
   if(!inherits(tree, "phylo"))
     stop("`tree` must be a phylogeny with class 'phylo'.")
   if(is.null(tree$edge.length))
     stop("`tree` must have branch lengths.")
+  # a tree without root information can only be a user's own tree
+  if(!tree_by_user && is.null(tree$genus_family_root)) tree_by_user = TRUE
   if(tree_by_user & all(!grepl("_", tree$tip.label)))
     stop("Please change the tree's tip labels to be the format of genus_sp.")
   if(tree_by_user) tree = rm_stars(tree)
@@ -32,6 +37,8 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   
   sp_list = sp_list_df(unique(sp_list)) # remove duplication and prep genus, family
   sp_list$species = enc2utf8(sp_list$species)
+  if(length(unique(sp_list$species)) < 2)
+    stop("At least two species are needed to derive a phylogeny.")
 
   all_genus_in_tree = all(unique(sp_list$genus) %fin% tree_genus)
   # if TRUE, no taxon is required
@@ -87,9 +94,12 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   if("close_sp" %fin% names(sp_out_tree)) {
     close_sp_specified = TRUE
     # in case of white spaces in names
-    sp_out_tree$close_sp = cap_first_letter(gsub(" +", "_", sp_out_tree$close_sp))
+    sp_out_tree$close_sp = clean_sp_names(as.character(sp_out_tree$close_sp))
   }
-  if("close_genus" %fin% names(sp_out_tree)) close_genus_specified = TRUE
+  if("close_genus" %fin% names(sp_out_tree)) {
+    close_genus_specified = TRUE
+    sp_out_tree$close_genus = cap_first_letter(trimws(as.character(sp_out_tree$close_genus)))
+  }
   
   if(nrow(sp_out_tree) == 0){
     message("Wow, all species are already in the mega-tree!")
@@ -107,7 +117,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
       warning("The phylogeny has basal node information, are you sure this is an user provided tree?")
     # genera named in `close_genus` need root information too
     close_genera = if("close_genus" %fin% names(sp_out_tree)) {
-      cg = unique(sp_out_tree$close_genus)
+      cg = unique(as.character(sp_out_tree$close_genus))
       cg[!is.na(cg) & cg != "" & cg %fin% tree_genus]
     } else character(0)
     if(all_genus_in_tree){
@@ -150,9 +160,6 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   }
   
   scenario = match.arg(scenario)
-
-  if(is.null(tree$genus_family_root))
-    stop("Did you use your own phylogeny? If so, please set `tree_by_user = TRUE`.")
 
   # A genus can carry more than one family name across classification sources
   # (e.g. Muscari in both Asparagaceae and Hyacinthaceae), in which case
@@ -219,7 +226,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
         sp_out_tree$genus[i] = sp_out_tree$close_genus[i]
         where_loc_i2 = sp_out_tree$close_genus[i]
       } else {
-        if(!is.na(sp_out_tree$close_genus[i]))
+        if(!is.na(sp_out_tree$close_genus[i]) && sp_out_tree$close_genus[i] != "")
           warning("The genus specified for ", sp_out_tree$species[i],
                   " is not in the phylogeny.")
       }
@@ -282,7 +289,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
           tree$genus_family_root$basal_time[idx_row] = unname(new_ht)
         }
       } else { # more than 1 species in the genus
-        where_loc = root_sub$basal_node # scenarioes 1 and 3, no new node added
+        where_loc = root_sub$basal_node # at_basal_node: no new node added
         if(scenario == "random_below_basal"){ # randomly select a node in the genus and attach to it, no new node added
           sub = gt_internal_offspring(gt, where_loc)
           if(length(sub$label) > 0){
@@ -436,6 +443,9 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
     message(sum(sp_out_tree$status == "**"), " species added at family level (**) \n")
   }
   
+  if(sum(tree_full$tip.label %fin% sp_list$species) < 2)
+    stop("Fewer than two of the species could be placed on the mega-tree; ",
+         "a phylogeny needs at least two.")
   tree_sub = castor::get_subtree_with_tips(tree_full, sp_list$species)$subtree
   # the C++ grafting round-trip drops the UTF-8 flag from the labels it returns
   tree_sub$tip.label = enc2utf8(tree_sub$tip.label)
@@ -487,6 +497,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   tree_sub$graft_status = graft_status
   
   tree_sub = ape::ladderize(tree_sub)
-  
+  tree_sub$Nnode = as.integer(tree_sub$Nnode)
+
   return(tree_sub)
 }

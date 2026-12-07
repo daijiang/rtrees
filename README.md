@@ -3,29 +3,36 @@
 
 # rtrees
 
+<!-- badges: start -->
+
+[![CRAN
+status](https://www.r-pkg.org/badges/version/rtrees)](https://CRAN.R-project.org/package=rtrees)
+<!-- badges: end -->
+
 The goal of `rtrees` is to remove the barriers to derive phylogenies for
 a list of species from mega-trees. Basically, `Phylomatic` and more.
 
-**`rtrees` just got an important update to speed it up! Please try to
-install the latest version. If you see any problem, please file a GitHub
-issue. Thanks!**
-
 # Installation
 
+Install the released version from CRAN:
+
 ``` r
-options(repos = c(
-  rtrees = 'https://daijiang.r-universe.dev',
-  CRAN = 'https://cloud.r-project.org'))
 install.packages("rtrees")
 ```
 
-The above code will also install one dependency
-[{megatrees}](https://github.com/daijiang/megatrees), an R data package
-that hosts the megatrees used here.
+This also installs [{megatrees}](https://github.com/daijiang/megatrees),
+an R data package that hosts the mega-trees used here.
 
-## Shinny app
+The development version can be installed from r-universe:
 
-There is also a [Shinny app](https://djli.shinyapps.io/rtrees_shiny/) to
+``` r
+install.packages("rtrees", repos = c("https://daijiang.r-universe.dev",
+                                     "https://cloud.r-project.org"))
+```
+
+## Shiny app
+
+There is also a [Shiny app](https://djli.shinyapps.io/rtrees_shiny/) to
 get phylogenies without using R. However, given that I can only afford
 the free plan, the number of species to be inserted to the megatrees
 here will be limited to 1,000.
@@ -33,11 +40,14 @@ here will be limited to 1,000.
 # Mega-trees
 
 Currently, `rtrees` provides mega-trees for the following taxonomic
-groups: amphibian, bird, fish, mammal, plant, reptile, and shark_ray.
-The mega-trees (or subset of 100 posterior phylogenies; 50 for fish to
-reduce the package size) are stored as GitHub release assets in the data
-package [{megatrees}](https://github.com/daijiang/megatrees) and
-downloaded on demand via getter functions.
+groups: amphibian, bee, bird, butterfly, fish, mammal, plant, reptile,
+and shark_ray (see `rtrees::taxa_supported`). The mega-trees come from
+the data package [{megatrees}](https://github.com/daijiang/megatrees).
+Single mega-trees (e.g., `tree_plant_otl`) are bundled with it; sets of
+100 randomly selected posterior phylogenies (50 for fish) are stored as
+GitHub release assets, downloaded on demand by the `get_tree_*()`
+functions (this requires the `piggyback` package), and cached for later
+use.
 
 | Taxon | \# of species | \# of trees | How to load (in `{megatrees}`) | Reference |
 |----|----|----|----|----|
@@ -106,8 +116,8 @@ test_fish_list
 
 For plant, fish, bird, and mammal, it is possible to prepare `sp_list`
 with function `sp_list_df()`; though you should check the results. It is
-possible to just provide the speices as a character vector for these
-taxon groups (or all genus in your species list are presented in the
+possible to just provide the species as a character vector for these
+taxon groups (or if all genera in your species list are present in the
 phylogeny).
 
 ``` r
@@ -123,7 +133,7 @@ sp_list_df(sp_list = c("Periophthalmus_barbarus", "Barathronus_bicolor"),
 ## Get phylogeny from one megatree
 
 Once we have the species list ready, we can then derive a phylogeny from
-`tree_fish`.
+the default fish mega-tree, `megatrees::tree_fish_12k`.
 
 ``` r
 test_tree = get_tree(sp_list = test_fish_list,
@@ -138,7 +148,7 @@ test_tree = get_tree(sp_list = test_fish_list,
 plot(test_tree, no.margin = T)
 ```
 
-<img src="man/figures/README-unnamed-chunk-6-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-7-1.png" alt="" width="100%" />
 
 No matter whether `show_grafted` is ‘TRUE’ or ‘FALSE’, the grafting
 information was saved along with the phylogeny and can be extracted with
@@ -150,12 +160,12 @@ test_tree$graft_status
 #> # A tibble: 12 × 3
 #>    tip_label                species                 status                      
 #>    <chr>                    <chr>                   <chr>                       
-#>  1 Prognichthys_glaphyrae   Prognichthys_glaphyrae  existing species in the me…
-#>  2 Periophthalmus_barbarus  Periophthalmus_barbarus existing species in the me…
-#>  3 Gobiomorphus_coxii       Gobiomorphus_coxii      existing species in the me…
-#>  4 Careproctus_reinhardti   Careproctus_reinhardti  existing species in the me…
+#>  1 Prognichthys_glaphyrae   Prognichthys_glaphyrae  existing species in the meg…
+#>  2 Periophthalmus_barbarus  Periophthalmus_barbarus existing species in the meg…
+#>  3 Gobiomorphus_coxii       Gobiomorphus_coxii      existing species in the meg…
+#>  4 Careproctus_reinhardti   Careproctus_reinhardti  existing species in the meg…
 #>  5 Sanopus_reticulatus*     Sanopus_reticulatus     grafted at genus level      
-#>  6 Serrasalmus_geryi        Serrasalmus_geryi       existing species in the me…
+#>  6 Serrasalmus_geryi        Serrasalmus_geryi       existing species in the meg…
 #>  7 Knipowitschia_croatica*  Knipowitschia_croatica  grafted at genus level      
 #>  8 Rhamphochromis_lucius*   Rhamphochromis_lucius   grafted at genus level      
 #>  9 Neolissochilus_tweediei* Neolissochilus_tweediei grafted at genus level      
@@ -167,15 +177,15 @@ test_tree$graft_status
 ## Get a set of phylogenies from multiple posterior megatrees
 
 The function `rtrees::get_tree()` can also work with a set of posterior
-megatrees with the option to use parallel computing for the whole
-process. The default number of cores to be used will be the available
-number of cores minus 2 (so that users can still perform other tasks on
-their computers at the same time). The output will be a set of generated
-phylogenies with class `multiPhylo`; the number of derived phylogenies
-will be the same as the input megatrees. For this scenario, we can use
-exactly the same code described above. For example, if we want to use
-the 100 randomly selected posterior phylogenies that have ~32k fish
-species, we can add the `fish_tree = "all-taxon`.
+megatrees. The output will be a set of generated phylogenies with class
+`multiPhylo`; the number of derived phylogenies will be the same as the
+input megatrees. By default, the megatrees are processed one after
+another (`mc_cores = 1`); starting parallel workers takes a few seconds,
+so set `mc_cores` higher only for many trees or long species lists
+(e.g., `mc_cores = parallelly::availableCores() - 2`). For this
+scenario, we can use exactly the same code described above. For example,
+if we want to use the 50 randomly selected posterior phylogenies that
+have ~32k fish species, we can add `fish_tree = "all-taxon"`.
 
 ``` r
 test_tree2 = get_tree(sp_list = test_fish_list,
@@ -184,12 +194,13 @@ test_tree2 = get_tree(sp_list = test_fish_list,
                      show_grafted = TRUE,
                      fish_tree = "all-taxon")
 #> Wow, all species are already in the mega-tree!
+#>   |                                                                              |                                                                      |   0%  |                                                                              |=                                                                     |   2%  |                                                                              |===                                                                   |   4%  |                                                                              |====                                                                  |   6%  |                                                                              |======                                                                |   8%  |                                                                              |=======                                                               |  10%  |                                                                              |=========                                                             |  12%  |                                                                              |==========                                                            |  14%  |                                                                              |===========                                                           |  16%  |                                                                              |=============                                                         |  18%  |                                                                              |==============                                                        |  20%  |                                                                              |================                                                      |  22%  |                                                                              |=================                                                     |  24%  |                                                                              |===================                                                   |  27%  |                                                                              |====================                                                  |  29%  |                                                                              |=====================                                                 |  31%  |                                                                              |=======================                                               |  33%  |                                                                              |========================                                              |  35%  |                                                                              |==========================                                            |  37%  |                                                                              |===========================                                           |  39%  |                                                                              |=============================                                         |  41%  |                                                                              |==============================                                        |  43%  |                                                                              |===============================                                       |  45%  |                                                                              |=================================                                     |  47%  |                                                                              |==================================                                    |  49%  |                                                                              |====================================                                  |  51%  |                                                                              |=====================================                                 |  53%  |                                                                              |=======================================                               |  55%  |                                                                              |========================================                              |  57%  |                                                                              |=========================================                             |  59%  |                                                                              |===========================================                           |  61%  |                                                                              |============================================                          |  63%  |                                                                              |==============================================                        |  65%  |                                                                              |===============================================                       |  67%  |                                                                              |=================================================                     |  69%  |                                                                              |==================================================                    |  71%  |                                                                              |===================================================                   |  73%  |                                                                              |=====================================================                 |  76%  |                                                                              |======================================================                |  78%  |                                                                              |========================================================              |  80%  |                                                                              |=========================================================             |  82%  |                                                                              |===========================================================           |  84%  |                                                                              |============================================================          |  86%  |                                                                              |=============================================================         |  88%  |                                                                              |===============================================================       |  90%  |                                                                              |================================================================      |  92%  |                                                                              |==================================================================    |  94%  |                                                                              |===================================================================   |  96%  |                                                                              |===================================================================== |  98%  |                                                                              |======================================================================| 100%
 test_tree2
 #> 50 phylogenetic trees
 plot(ladderize(test_tree2[[1]]), no.margin = T)
 ```
 
-<img src="man/figures/README-unnamed-chunk-8-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-9-1.png" alt="" width="100%" />
 
 ## Add tips to user provided trees
 
@@ -216,21 +227,21 @@ plot(get_tree(sp_list = test_tree_sp, tree = test_tree, taxon = "plant",
 #> 1 species added at family level (**)
 ```
 
-<img src="man/figures/README-unnamed-chunk-9-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-10-1.png" alt="" width="100%" />
 
 **Pay attention to the warning message there**. Because not all genera
-in the species list are presented in the megatree, it is impossible to
+in the species list are present in the megatree, it is impossible to
 find the most recent ancestor for genus and family that are missing from
 the megatree. Therefore, **for user-provided phylogenies, here is the
 recommended steps**:
 
 1.  Get the classification information (a data frame with two columns:
-    genus and family) for all genera presented in the species list and
-    the megatree.
+    genus and family) for all genera present in the species list and the
+    megatree.
 2.  Prepare the species list as a data frame with three columns:
     species, genus, and family using the classification information.
 3.  Process the megatree using function
-    `processed_tree = rtrees::add_root_infor(tree, classification)`.
+    `processed_tree = rtrees::add_root_info(tree, classification)`.
 4.  Pass the processed megatree to
     `rtrees::get_tree(sp_list_data_frame, processed_tree)` to derive the
     phylogeny for your species list.
@@ -257,12 +268,12 @@ plot(get_tree(sp_list = test_tree_sp_df, tree = test_tree, taxon = "plant",
 #> 1 species added at family level (**)
 ```
 
-<img src="man/figures/README-unnamed-chunk-10-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-11-1.png" alt="" width="100%" />
 
 # Some notes
 
-- If `tree` is specified, then `taxon` can be ignored if all genus in
-  the species list are presented in the phylogeny.
+- If `tree` is specified, then `taxon` can be ignored if all genera in
+  the species list are present in the phylogeny.
 - If a species does not have a co-family species in the mega-tree, it
   will be skipped.
 - If `show_grafted = TRUE`, species that are grafted will have one or
@@ -276,7 +287,8 @@ plot(get_tree(sp_list = test_tree_sp_df, tree = test_tree, taxon = "plant",
   - If only one species in the mega-tree that is in the same
     genus/family of the new tip, then the new tip will be grafted at the
     middle of this species’ branch for all scenarios.
-- The `tree` can be a user provided tree, if so, set
+- The `tree` can be a user provided tree; it is recognised as such when
+  it has no root information from `add_root_info()`, or set
   `tree_by_user = TRUE`.
 - See `?get_tree` for more details.
 
@@ -287,7 +299,6 @@ open an issue or send a pull request.
 
 # Citation
 
-Li Daijiang. (2023). [rtrees: an R package to assemble phylogenetic
-trees from
-megatrees](https://nsojournals.onlinelibrary.wiley.com/doi/10.1111/ecog.06643).
-Ecography. e06643
+Li, D. (2023). [rtrees: an R package to assemble phylogenetic trees from
+megatrees](https://doi.org/10.1111/ecog.06643). Ecography, 2023(7),
+e06643.

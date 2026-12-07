@@ -22,9 +22,9 @@ all genus the tips of the tree belong to.}
 
 \item{process_all_tips}{Whether to find basal nodes for all tips? Default is \code{TRUE}.}
 
-\item{genus_list}{An optinoal subset list of genus to find root information.}
+\item{genus_list}{An optional subset list of genus to find root information.}
 
-\item{family_list}{An optinoal subset list of family to find root information.
+\item{family_list}{An optional subset list of family to find root information.
 This should be for species that do not have co-genus in the tree.}
 
 \item{show_warning}{Whether to print warning information about non-monophyletic clades

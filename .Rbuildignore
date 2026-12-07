@@ -18,3 +18,4 @@
 ^vignettes/Simple_example\.Rmd$
 ^vignettes/.*\.png$
 ^validate_fixes\.R$
+^tests/testthat/_problems$

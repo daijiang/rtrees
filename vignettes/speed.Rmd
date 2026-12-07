@@ -13,7 +13,8 @@ knitr::opts_chunk$set(
   comment = "#>",
   echo = FALSE
 )
-library(ggplot2)
+has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
+if (has_ggplot2) library(ggplot2)
 speed <- readRDS(system.file("extdata", "rtrees_speed.rds", package = "rtrees"))
 gt <- speed$get_tree
 tools <- unique(gt$tool)
@@ -39,7 +40,7 @@ How long does it take to get a phylogeny for a species list? This vignette compa
 
 Each species list had 500 plant species already in the mega-trees plus `r paste(format(sort(unique(gt$n_missing)), big.mark = ",", trim = TRUE), collapse = ", ")` species missing from them. Missing species were made-up species of genera in both mega-trees (90%, grafted at genus level) or of genera absent from both but of families in both (10%, grafted at family level), so every tool grafted every missing species. `rtrees` used its default plant mega-tree (`megatrees::tree_plant_otl`, 74,531 tips); `r vpm` used its default (`GBOTB.extended.TPL`, 74,529 tips) with scenario `S1`, which grafts species at the basal node of their genus or family as `scenario = "at_basal_node"` does in `rtrees`. Each list was timed `r max(gt$rep)` times, each tool in a fresh R session.
 
-```{r get-tree, fig.width=7, fig.height=4, out.width='100%', fig.cap="Time used to get a phylogeny, by the number of species missing from the mega-tree (median of the runs; the y-axis is on a log scale)."}
+```{r get-tree, eval = has_ggplot2, fig.width=7, fig.height=4, out.width='100%', fig.cap="Time used to get a phylogeny, by the number of species missing from the mega-tree (median of the runs; the y-axis is on a log scale)."}
 med$scenario <- factor(med$scenario, c("at_basal_node", "random_below_basal"))
 med$tool <- factor(med$tool, c(new, old, vpm))
 gt$tool <- factor(gt$tool, c(new, old, vpm))

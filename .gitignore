@@ -11,3 +11,4 @@ inst/doc
 src/*.o
 src/*.so
 data-raw/speed_test_lists.rds
+tests/testthat/_problems

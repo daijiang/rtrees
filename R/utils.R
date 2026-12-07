@@ -6,27 +6,32 @@
 #' @rdname fmatch
 #' @keywords internal
 #' @importFrom fastmatch %fin%
-#' @import data.table
 NULL
 
-#' #' Faster match of character vectors
-#' #'
-#' #' See \code{data.table::\link[data.table:chmatch]{\%chin\%}} for details.
-#' #'
-#' #' @name %chin%
-#' #' @rdname chmatch
-#' #' @keywords internal
-#' #' @export
-#' #' @importFrom data.table %chin%
-#' NULL
 
-
-#' Captize the first letter of a word.
+#' Capitalize the first letter of a word.
 #' @param x A word.
-#' @return The same word with the first letter captized.
+#' @return The same word with the first letter capitalized.
 #' @noRd
 cap_first_letter <- function(x) {
   sub("^([a-z])", "\\U\\1", x, perl = TRUE)
+}
+
+# Drop rows without a species name (NA or empty), with a warning.
+drop_missing_sp <- function(x) {
+  miss <- is.na(x$species) | x$species == ""
+  if (any(miss)) {
+    warning(sum(miss), " species name(s) missing (NA or empty) and dropped.",
+            call. = FALSE)
+    x <- x[!miss, ]
+  }
+  x
+}
+
+# Species names as "Genus_epithet": surrounding white space removed, inner
+# white space replaced by "_", first letter capitalized.
+clean_sp_names <- function(x) {
+  cap_first_letter(gsub("\\s+", "_", trimws(x)))
 }
 
 # Genus of species names / tip labels "Genus_species...". Intergeneric
@@ -82,24 +87,21 @@ sp_list_df <- function(sp_list, taxon) {
 
   if (is.vector(sp_list, mode = "character")) { # vector
     # phylomatic format
-    if (all(grepl(pattern = "[/]", x = sp_list))) { # phylomatic format
+    if (length(sp_list) && all(grepl(pattern = "[/]", x = sp_list))) { # phylomatic format
       sp_list_sep <- strsplit(sp_list, split = "/")
       sp_list <- tibble::tibble(
-        species = cap_first_letter(sapply(
-          sp_list_sep,
-          function(x) gsub(" +", "_", x[3])
-        )),
-        genus = cap_first_letter(sapply(sp_list_sep, function(x) x[2])),
-        family = cap_first_letter(sapply(sp_list_sep, function(x) x[1]))
+        species = clean_sp_names(vapply(sp_list_sep, function(x) x[3], character(1))),
+        genus = cap_first_letter(trimws(vapply(sp_list_sep, function(x) x[2], character(1)))),
+        family = cap_first_letter(trimws(vapply(sp_list_sep, function(x) x[1], character(1))))
       )
-      return(sp_list)
+      return(drop_missing_sp(sp_list))
     }
 
-    sp_list <- unique(cap_first_letter(gsub(" +", "_", sp_list)))
-    out <- tibble::tibble(
+    sp_list <- unique(clean_sp_names(sp_list))
+    out <- drop_missing_sp(tibble::tibble(
       species = sp_list,
       genus = genus_of(sp_list)
-    )
+    ))
     if (missing(taxon)) {
       return(out)
     }
@@ -107,9 +109,13 @@ sp_list_df <- function(sp_list, taxon) {
     if (!"species" %in% names(sp_list)) {
       stop("`sp_list` must has at least one column named species.")
     }
-    sp_list$species <- cap_first_letter(gsub(" +", "_", sp_list$species)) # just in case
+    sp_list$species <- clean_sp_names(as.character(sp_list$species)) # just in case
+    sp_list <- drop_missing_sp(sp_list)
+    if ("family" %in% names(sp_list)) {
+      sp_list$family <- trimws(as.character(sp_list$family))
+    }
     if ("genus" %in% names(sp_list)) {
-      sp_list$genus <- cap_first_letter(sp_list$genus)
+      sp_list$genus <- cap_first_letter(trimws(as.character(sp_list$genus)))
       if (missing(taxon)) {
         return(sp_list)
       }
@@ -173,8 +179,8 @@ sp_list_df <- function(sp_list, taxon) {
 #' @param classification A data frame of 2 columns: genus, family. It should include
 #' all genus the tips of the tree belong to.
 #' @param process_all_tips Whether to find basal nodes for all tips? Default is `TRUE`.
-#' @param genus_list An optinoal subset list of genus to find root information.
-#' @param family_list An optinoal subset list of family to find root information.
+#' @param genus_list An optional subset list of genus to find root information.
+#' @param family_list An optional subset list of family to find root information.
 #' This should be for species that do not have co-genus in the tree.
 #' @param show_warning Whether to print warning information about non-monophyletic clades
 #' (and about stray tips left out, see `ignore_stray_tips`) or not.

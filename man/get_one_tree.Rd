@@ -32,10 +32,10 @@ mega-phylogeny (or a set of 100 randomly selected posterior phylogenies) will be
 \itemize{
 \item For amphibian, the mega-trees are loaded via \code{\link[megatrees:get_tree_amphibian_n100]{megatrees::get_tree_amphibian_n100()}}.
 \item For bee, the mega-tree is \link[megatrees:tree_bee]{megatrees::tree_bee}, with the bootstrap option loaded via \code{\link[megatrees:get_tree_bee_n100]{megatrees::get_tree_bee_n100()}}.
-\item For butterfly, the mega-tee is \link[megatrees:tree_butterfly]{megatrees::tree_butterfly}.
+\item For butterfly, the mega-tree is \link[megatrees:tree_butterfly]{megatrees::tree_butterfly}.
 \item For bird, the mega-trees are loaded via \code{\link[megatrees:get_tree_bird_n100]{megatrees::get_tree_bird_n100()}}.
 \item For fish, the mega-tree is \link[megatrees:tree_fish_12k]{megatrees::tree_fish_12k}, with the all-taxon option loaded via \code{\link[megatrees:get_tree_fish_32k_n50]{megatrees::get_tree_fish_32k_n50()}}.
-\item For mammal, the default mega-trees are loaded via \code{\link[megatrees:get_tree_mammal_n100_vertlife]{megatrees::get_tree_mammal_n100_vertlife()}}, with \code{\link[megatrees:get_tree_mammal_n100_phylacine]{megatrees::get_tree_mammal_n100_phylacine()}} be the other option.
+\item For mammal, the default mega-trees are loaded via \code{\link[megatrees:get_tree_mammal_n100_vertlife]{megatrees::get_tree_mammal_n100_vertlife()}}, with \code{\link[megatrees:get_tree_mammal_n100_phylacine]{megatrees::get_tree_mammal_n100_phylacine()}} as the other option.
 \item For plant, the default mega-tree is \link[megatrees:tree_plant_otl]{megatrees::tree_plant_otl} (Smith and Brown 2018);
 \link[megatrees:tree_plant_Carruthers]{megatrees::tree_plant_Carruthers} (Carruthers et al. 2026) is also available; 100 posterior trees are loaded via
 \code{\link[megatrees:get_tree_plant_n100_Carruthers]{megatrees::get_tree_plant_n100_Carruthers()}}.
@@ -47,7 +47,7 @@ mega-phylogeny (or a set of 100 randomly selected posterior phylogenies) will be
 
 \item{scenario}{How to insert a species into the mega-tree?
 \itemize{
-\item In both scenarioes, if there is only 1 species in the genus or family, a new node will be inserted to
+\item In both scenarios, if there is only 1 species in the genus or family, a new node will be inserted to
 the middle point of this only species' branch length and the new species will be attached to this new
 node.
 \item If \code{scenario = "at_basal_node"}, a species is attached to the basal node of the same genus or the same family
@@ -63,17 +63,19 @@ derived phylogenies.
 If \code{TRUE}, a \code{*} will be appended to the species name on the tip if it was grafted within
 the same genus; \verb{**} will be appended if it was grafted within the same family.}
 
-\item{tree_by_user}{Is the mega-tree provided by user? Default is \code{FALSE} but it will be automatically set to \code{TRUE} when the class of \code{tree} is
-\code{multiPhylo} since we don't provide any such mega-trees here.}
+\item{tree_by_user}{Is the mega-tree provided by user? Default is \code{FALSE} but it is set to \code{TRUE}
+automatically when \code{tree} has no genus and family root information (\code{tree$genus_family_root}, see
+\code{\link[=add_root_info]{add_root_info()}}), as is the case for a mega-tree that does not come from the \code{megatrees} package.}
 
 \item{.progress}{Form of progress bar, default to be text.}
 
-\item{dt}{Whether to use data.table version to bind tips \link{bind_tip}. The default is \code{TRUE} as it maybe slightly faster.}
+\item{dt}{Deprecated and ignored.}
 }
 \value{
 A phylogeny for the species required, with class \code{phylo}.
 }
 \description{
-For a list of species, generate a phylogeny from a provided mega-tree. If a species is
-not in the mega-tree, it will be grafted to the mega-tree with three scenarioes.
+For a list of species, generate a phylogeny from one mega-tree. If a species is
+not in the mega-tree, it is grafted onto the mega-tree following one of two
+scenarios (see \code{scenario}). \code{\link[=get_tree]{get_tree()}} calls this function for each mega-tree.
 }

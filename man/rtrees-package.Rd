@@ -12,6 +12,8 @@ Provides tools to derive species-level phylogenies from large synthesis mega-tre
 Useful links:
 \itemize{
   \item \url{https://daijiang.github.io/rtrees/}
+  \item \url{https://github.com/daijiang/rtrees}
+  \item Report bugs at \url{https://github.com/daijiang/rtrees/issues}
 }
 
 }

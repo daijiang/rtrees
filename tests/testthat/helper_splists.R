@@ -23,7 +23,6 @@ test_tree_sp_df$close_genus = NA
 test_tree_sp_df$close_sp[1] = "Rosa_acicularis"
 test_tree_sp_df$close_genus[4] = "Rosa"
 
-setdiff(unique(sp_list_df(test_tree_sp)$genus), unique(sp_list_df(test_tree$tip.label)$genus))
 
 sp_list_phylomatic = c("asteraceae/Achillea/Achillea_sp",
                        "berberidaceae/Achlys/Achlys_sp",
@@ -46,13 +45,27 @@ test_fish_list = tibble::tibble(
 )
 
 # bird
-test_bird_list = c("Brachypteryx_major", "Asthenes_perijana", "Ciridops_anna", 
-                   "Leiothlypis_ruficapilla", "Reinwardtoena_reinwardti",
-                   "Garrulax_caerulatus", "Buteo_rufofuscus", "Sylvia_mystacea",
-                   "Telophorus_viridis", "Trachyphonus_darnaudii") %>% 
-  sp_list_df(taxon = "bird")
+test_bird_list = sp_list_df(
+  c("Brachypteryx_major", "Asthenes_perijana", "Ciridops_anna",
+    "Leiothlypis_ruficapilla", "Reinwardtoena_reinwardti",
+    "Garrulax_caerulatus", "Buteo_rufofuscus", "Sylvia_mystacea",
+    "Telophorus_viridis", "Trachyphonus_darnaudii"),
+  taxon = "bird")
 
-test_mammal_list = c("Necromys_temchuki", "Hipposideros_beatus", "Ateles_marginatus",
-                     "Protemnodon_anak", "Mus_musculus", "Echymipera_sp", "Echymipera_davidi") %>% 
-  sp_list_df(taxon = "mammal")
+# a small set of bird mega-trees bundled with 'megatrees' (no download), to
+# test the multiPhylo code paths on CRAN
+bird_trees = structure(rep(list(megatrees::tree_bird_McTavish), 3),
+                       class = "multiPhylo")
+
+test_mammal_list = sp_list_df(
+  c("Necromys_temchuki", "Hipposideros_beatus", "Ateles_marginatus",
+    "Protemnodon_anak", "Mus_musculus", "Echymipera_sp", "Echymipera_davidi"),
+  taxon = "mammal")
+
+# tests that download mega-trees from GitHub (via 'piggyback') are not run on CRAN
+skip_if_no_download = function() {
+  skip_on_cran()
+  skip_if_offline()
+  skip_if_not_installed("piggyback")
+}
 
