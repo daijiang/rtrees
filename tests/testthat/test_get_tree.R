@@ -54,10 +54,16 @@ test_that("Test get tree for mammal", {
 test_that("Test user provided tree", {
   test_tree_sp2 = test_tree_sp[test_tree_sp != "Sorbus_sp"]
   expect_error(get_tree(sp_list = test_tree_sp, tree = test_tree, tree_by_user = T))
-  tt = get_tree(sp_list = test_tree_sp, tree = test_tree, taxon = "plant", tree_by_user = T) # this should work
+  expect_message(
+    tt <- get_tree(sp_list = test_tree_sp, tree = test_tree, taxon = "plant", tree_by_user = T),
+    "Not all genera"
+  )
   tt = get_tree(sp_list = test_tree_sp2, tree = test_tree, tree_by_user = T) # this should work
   
-  tt = get_tree(sp_list = test_tree_sp_df, tree = test_tree, taxon = "plant", show_grafted = T, tree_by_user = T)
+  expect_message(
+    tt <- get_tree(sp_list = test_tree_sp_df, tree = test_tree, taxon = "plant", show_grafted = T, tree_by_user = T),
+    "Not all genera"
+  )
 })
 
 # test_that("Test user provided tree and other taxon", {

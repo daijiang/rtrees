@@ -21,8 +21,8 @@ cap_first_letter <- function(x) {
 drop_missing_sp <- function(x) {
   miss <- is.na(x$species) | x$species == ""
   if (any(miss)) {
-    warning(sum(miss), " species name(s) missing (NA or empty) and dropped.",
-            call. = FALSE)
+    n_miss <- sum(miss)
+    cli::cli_warn("{n_miss} species name{?s} missing ({.code NA} or empty) and dropped.")
     x <- x[!miss, ]
   }
   x
@@ -82,7 +82,7 @@ if (getRversion() >= "2.15.1") {
 sp_list_df <- function(sp_list, taxon) {
   if (!is.vector(sp_list, mode = "character") &
     !inherits(sp_list, "data.frame")) {
-    stop("`sp_list` must either be a string vector or a data frame")
+    rtrees_abort("{.arg sp_list} must be a character vector or a data frame.", "bad_input")
   }
 
   if (is.vector(sp_list, mode = "character")) { # vector
@@ -107,7 +107,7 @@ sp_list_df <- function(sp_list, taxon) {
     }
   } else { # data frame
     if (!"species" %in% names(sp_list)) {
-      stop("`sp_list` must has at least one column named species.")
+      rtrees_abort("{.arg sp_list} must have a column named {.field species}.", "bad_input")
     }
     sp_list$species <- clean_sp_names(as.character(sp_list$species)) # just in case
     sp_list <- drop_missing_sp(sp_list)
@@ -129,25 +129,25 @@ sp_list_df <- function(sp_list, taxon) {
   }
 
   if (!taxon %in% rtrees::taxa_supported) {
-    stop(
-      "Sorry but only the following taxon groups are supported: ",
-      paste(rtrees::taxa_supported, collapse = ", "),
-      "\n You need to prepare the species list data frame by yourself,",
-      "\n which should have at least three columns: species, genus, family"
-    )
+    supported <- rtrees::taxa_supported
+    rtrees_abort(c(
+      "rtrees has no classification for taxon {.val {taxon}}.",
+      "i" = "Supported taxa: {.val {supported}}.",
+      "i" = "Otherwise, give a data frame with columns {.field species}, {.field genus}, and {.field family}."
+    ), "unknown_taxon")
   }
   # utils::data("classifications", envir = environment())
   clsf <- rtrees::classifications[rtrees::classifications$taxon == taxon, ]
-  if (any(!out$genus %fin% clsf$genus)) {
-    warning("The following genus are not in our classification database: ",
-      paste(setdiff(out$genus, clsf$genus), collapse = ", "),
-      call. = FALSE
-    )
-    # not necessary to be a problem, if tree has same genus species,
-    # then no family info needed
+  # not necessarily a problem: species of a genus in the mega-tree need no family
+  genus_unknown <- setdiff(out$genus, clsf$genus)
+  if (length(genus_unknown)) {
+    cli::cli_warn(c(
+      "{length(genus_unknown)} gen{?us/era} not in the {taxon} classification of rtrees: {.val {genus_unknown}}.",
+      "i" = "{cli::qty(genus_unknown)}Species of {?this genus/these genera} can only be grafted if the mega-tree has species of the same genus, unless you give their family."
+    ))
   }
   if (mean(out$genus %fin% clsf$genus) < 0.8) {
-    warning("Are you sure that you specified the right taxon group?", call. = FALSE)
+    cli::cli_warn("Fewer than 80% of the genera are in the {taxon} classification; is {.arg taxon} right?")
   }
   out <- dplyr::left_join(out, clsf, by = "genus")
   out$taxon <- NULL
@@ -156,14 +156,10 @@ sp_list_df <- function(sp_list, taxon) {
   # two rows for the same species, which downstream grafts that species twice
   if (anyDuplicated(out$species)) {
     dup_sp <- unique(out$species[duplicated(out$species)])
-    warning(length(dup_sp), " species have more than one candidate family ",
-      "because their genus is listed under multiple families in the ",
-      "classification database: ",
-      paste(utils::head(dup_sp, 10), collapse = ", "),
-      if (length(dup_sp) > 10) ", ...",
-      "\n Keep one family per species before deriving a phylogeny.",
-      call. = FALSE
-    )
+    cli::cli_warn(c(
+      "{length(dup_sp)} species ha{?s/ve} more than one candidate family, as {?its/their} genus is listed under several families in the classification: {.val {dup_sp}}.",
+      "i" = "Keep one family per species before deriving a phylogeny."
+    ))
   }
   out
 }
@@ -222,10 +218,13 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
 
   if (process_all_tips) {
     if (!is.null(genus_list)) {
-      stop("When `process_all_tips = TRUE`, `genus_list` must be NULL.")
+      rtrees_abort("{.arg genus_list} must be {.code NULL} when {.code process_all_tips = TRUE}.", "bad_input")
     }
-    if (any(!tips$genus %fin% classification$genus) & show_warning) {
-      warning("Some genus are not in the classification.")
+    if (show_warning) {
+      genus_unknown <- setdiff(tips$genus, classification$genus)
+      if (length(genus_unknown)) {
+        cli::cli_warn("{length(genus_unknown)} gen{?us/era} of the tips {?is/are} not in {.arg classification}: {.val {genus_unknown}}.")
+      }
     }
     # add family information
     tips <- dplyr::left_join(tips, classification, by = "genus")
@@ -237,11 +236,16 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
       # need family infor for genus in the phylogeny !!
       tips <- dplyr::left_join(tips, classification, by = "genus")
       if (all(is.na(tips$family))) {
-        stop("No tips in the user provided tree can get family information from classification,
-             please use `add_root_info()` to prepare the tree first.")
+        rtrees_abort(c(
+          "No tip of the tree has a family in the classification.",
+          "i" = "Prepare the tree first with {.fn add_root_info} and a classification (genus, family) of all its tips."
+        ), "no_taxon")
       }
-      if (any(!family_list %fin% tips$family) & show_warning) {
-        warning("Some family_list are not in the tree; these species will be ignored.")
+      if (show_warning) {
+        family_absent <- setdiff(family_list, tips$family)
+        if (length(family_absent)) {
+          cli::cli_warn("{length(family_absent)} famil{?y/ies} in {.arg family_list} {?is/are} not in the tree; {?its/their} species will be skipped: {.val {family_absent}}.")
+        }
       }
       tips_family <- tips[tips$family %fin% family_list, ]
       # if(any(!genus_list %fin% tips$genus) & show_warning)
@@ -251,10 +255,13 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
       tips <- unique(dplyr::bind_rows(tips_genus, tips_family))
     } else { # only genus
       if (is.null(genus_list)) {
-        stop("When `process_all_tips = FALSE`, `genus_list` must be specified.")
+        rtrees_abort("{.arg genus_list} is needed when {.code process_all_tips = FALSE}.", "bad_input")
       }
-      if (any(!genus_list %fin% tips$genus) & show_warning) {
-        warning("Some genus_list are not in the tree.")
+      if (show_warning) {
+        genus_absent <- setdiff(genus_list, tips$genus)
+        if (length(genus_absent)) {
+          cli::cli_warn("{length(genus_absent)} gen{?us/era} in {.arg genus_list} {?is/are} not in the tree: {.val {genus_absent}}.")
+        }
       }
       tips <- tips[tips$genus %fin% genus_list, ] # no family column
     }
@@ -286,7 +293,7 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
     gf_summ <- dplyr::mutate(gf_summ, family = NA)
   }
 
-  gf_summ$grp <- 1:nrow(gf_summ)
+  gf_summ$grp <- seq_len(nrow(gf_summ))
 
   # MRCA of every genus / family in one pass over the tree (C++), instead of
   # one whole-tree traversal per group.
@@ -307,8 +314,8 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
   })
   n_in_group <- lengths(groups)
   if (any(n_in_group == 0L)) {
-    stop("No tips found in the tree for: ",
-         paste(utils::head(target[n_in_group == 0L], 10), collapse = ", "))
+    no_tips <- target[n_in_group == 0L]
+    rtrees_abort("No tips found in the tree for: {.val {no_tips}}.", "bad_tree")
   }
   mr <- mrca_groups_cpp(tree$edge, n_tip, tree$Nnode, groups)
   stray_tips <- NULL
@@ -328,8 +335,8 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
       )
       if (show_warning) {
         for (f in unique(stray_tips$family)) {
-          message("Stray tips left out of the basal node of family ", f, ": ",
-                  paste(stray_tips$tip[stray_tips$family == f], collapse = ", "))
+          stray_f <- stray_tips$tip[stray_tips$family == f]
+          cli::cli_inform("Stray tips left out of the basal node of family {.val {f}}: {.val {stray_f}}.")
         }
       }
     }
@@ -345,10 +352,14 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
   root_num <- ifelse(single, basal_num, parent_of[basal_num])
 
   if (show_warning) {
-    non_mono <- which(!single & mr$n_tips_below != n_in_group)
-    for (i in non_mono) {
-      message("Caution: Species in ", if (is_fam[i]) "family" else "genus", " ",
-              target[i], " do not form a monophyletic clade.")
+    non_mono <- !single & mr$n_tips_below != n_in_group
+    non_mono_genus <- target[non_mono & !is_fam]
+    non_mono_family <- target[non_mono & is_fam]
+    if (length(non_mono_genus)) {
+      cli::cli_inform(c("!" = "{length(non_mono_genus)} gen{?us/era} {?is/are} not monophyletic in the tree: {.val {non_mono_genus}}."))
+    }
+    if (length(non_mono_family)) {
+      cli::cli_inform(c("!" = "{length(non_mono_family)} famil{?y/ies} {?is/are} not monophyletic in the tree: {.val {non_mono_family}}."))
     }
   }
 
@@ -385,31 +396,37 @@ add_root_info <- function(tree, classification, process_all_tips = TRUE,
 #'
 rm_stars <- function(tree) {
   if (!inherits(tree, "phylo")) {
-    stop("tree must have class of 'phylo'.")
+    rtrees_abort("{.arg tree} must be a phylogeny of class {.cls phylo}.", "bad_tree")
   }
   tree$tip.label <- gsub("[*]*$", "", tree$tip.label)
   tree
 }
 
 # copied from plyr
-progress_text <- function(style = 3, ...) {
-  n <- 0
-  txt <- NULL
-
+# Progress bars: an object with init(n), step() and term() functions, as
+# get_tree(.progress = ) accepts. "text" uses a cli progress bar, which is shown
+# only in interactive sessions and when the work takes more than a few seconds.
+progress_text <- function(label = NULL) {
+  # no bar in scripts, R CMD check or knitr: it would only fill the log
+  if (!interactive()) return(progress_none())
+  id <- NULL
   list(
     init = function(x) {
-      txt <<- utils::txtProgressBar(max = x, style = style, ...)
-      utils::setTxtProgressBar(txt, 0)
+      if (!is.null(id)) cli::cli_progress_done(id = id)
+      id <<- cli::cli_progress_bar(name = label, total = x, clear = TRUE,
+                                   .auto_close = FALSE)
     },
     step = function() {
-      n <<- n + 1
-      utils::setTxtProgressBar(txt, n)
+      if (!is.null(id)) cli::cli_progress_update(id = id)
     },
-    term = function() close(txt)
+    term = function() {
+      if (!is.null(id)) cli::cli_progress_done(id = id)
+      id <<- NULL
+    }
   )
 }
 
-progress_none <- function() {
+progress_none <- function(label = NULL) {
   list(
     init = function(x) NULL,
     step = function() NULL,
@@ -417,18 +434,18 @@ progress_none <- function() {
   )
 }
 
-create_progress_bar <- function(name = "text", ...) {
-  if (!is.character(name)) {
+create_progress_bar <- function(name = "text", label = NULL) {
+  if (!is.character(name)) { # a user's own progress object
     return(name)
   }
-  name <- paste("progress", name, sep = "_")
-
-  if (!exists(name, mode = "function")) {
-    warning("Cannot find progress bar ", name, call. = FALSE)
-    progress_none()
-  } else {
-    match.fun(name)(...)
-  }
+  switch(name,
+    text = progress_text(label),
+    none = progress_none(),
+    {
+      cli::cli_warn("Unknown progress bar {.val {name}}; use {.val text} or {.val none}.")
+      progress_none()
+    }
+  )
 }
 
 

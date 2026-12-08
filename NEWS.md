@@ -10,6 +10,34 @@
   set `mc_cores` higher only for many trees or long species lists, e.g.
   `mc_cores = parallelly::availableCores() - 2`.
 
+## New features
+
+* New `check_sp_list()` does a basic check of a species list before
+  `get_tree()`: for each name it predicts whether it is in the mega-tree, will
+  be grafted at genus or family level, or will be skipped, and flags names that
+  look unusual (no epithet, odd characters or capitalization, qualifiers such as
+  `sp.` or `cf.`, duplicates). It does not correct misspelled names or resolve
+  synonyms: checking and standardizing species names remains the user's
+  responsibility, as now stated in `?get_tree` and `?check_sp_list`.
+* Messages, warnings, and errors use 'cli': they are shorter, list names
+  compactly, and use singular or plural as needed. They can still be silenced
+  with `suppressMessages()` and `suppressWarnings()`.
+* Errors have classes, so code can catch them: all have class `rtrees_error`,
+  plus `rtrees_error_bad_input`, `rtrees_error_bad_tree`,
+  `rtrees_error_unknown_taxon`, `rtrees_error_no_taxon`, or
+  `rtrees_error_too_few_species` (see `?get_tree`).
+* The progress bar is a 'cli' progress bar. It shows only in interactive
+  sessions and only when grafting or processing a set of mega-trees takes more
+  than a few seconds. `.progress = "none"` hides it, and a custom object with
+  `init()`, `step()`, and `term()` functions (as in the Shiny app) still works.
+* Warnings about genera named in `close_genus` that are not in the mega-tree
+  are given once, for all such species, instead of once per species.
+* With a user's tree that has no root information, `get_tree()` no longer warns
+  every time species are grafted at family level. It warns only when some tips
+  of the tree have a genus that is not in the classification, names those
+  genera, and explains that a family whose tips include them may start earlier
+  in the tree than where its species are grafted.
+
 ## Classifications
 
 * `classifications` now gives one family per genus. In rtrees 2.0.2, 335 plant
@@ -78,6 +106,8 @@ same random seed.
 * `close_genus` works with a user-provided tree when the close genus belongs
   to another family than the species.
 * `get_tree()` returns a `multiPhylo` (not `NULL`) for a list of one tree.
+* With a user-provided tree, species whose families are all absent from the
+  tree are skipped as documented, instead of giving an error from 'tibble'.
 * `get_one_tree()` works without `taxon`, which is now optional as documented.
 * `get_tree()` restores the user's `future` plan when it ran in parallel.
 * With several mega-trees processed one after another, `get_tree()` shows the
@@ -101,7 +131,8 @@ same random seed.
   did not use.
 * `bind_tip()` and `bind_tip_df()` give a clear error when `where` is not a tip
   or node label of the tree.
-* 'data.table' is no longer imported.
+* 'data.table' is no longer imported; 'cli' and 'rlang' (already needed by
+  'dplyr' and 'tibble') are.
 * Tests no longer download mega-trees from GitHub on CRAN; the code for several
   mega-trees is tested with mega-trees bundled with 'megatrees'.
 * Requires 'megatrees' 1.0.4 or later, whose plant mega-trees have the

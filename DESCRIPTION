@@ -28,6 +28,8 @@ Depends:
     R (>= 3.5.0)
 Imports:
     ape,
+    cli,
+    rlang,
     tidytree,
     dplyr,
     tibble,

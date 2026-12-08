@@ -31,14 +31,14 @@ bind_tip = function(tree = NULL, where, tip_label,
                     tree_tbl = NULL, node_heights = NULL, 
                     use_castor = TRUE, sequential = TRUE){
   if(!missing(use_castor) || !missing(sequential))
-    warning("`use_castor` and `sequential` are deprecated and ignored.", call. = FALSE)
-  if(frac > 1 | frac < 0) stop("frac must be between 0 and 1.")
-  if(is.null(tree) & is.null(tree_tbl)) stop("No input tree, please assign one.")
-  if(!is.null(tree_tbl) & is.null(node_heights)) stop("Please specify node_heights.")
+    cli::cli_warn("{.arg use_castor} and {.arg sequential} are deprecated and ignored.")
+  if(frac > 1 | frac < 0) rtrees_abort("{.arg frac} must be between 0 and 1.", "bad_input")
+  if(is.null(tree) & is.null(tree_tbl)) rtrees_abort("Please give a tree with {.arg tree} or {.arg tree_tbl}.", "bad_input")
+  if(!is.null(tree_tbl) & is.null(node_heights)) rtrees_abort("{.arg node_heights} is needed with {.arg tree_tbl}.", "bad_input")
   if(!is.null(tree_tbl) & new_node_above & is.null(node_label)) 
-    stop("new_node_above is TRUE but no node_label.")
+    rtrees_abort("{.arg node_label} is needed when {.code new_node_above = TRUE}.", "bad_input")
   if(!is.null(tree_tbl) & !new_node_above & !is.null(node_label)) 
-    stop("new_node_above is FALSE but with node_label.")
+    rtrees_abort("{.arg node_label} is used only when {.code new_node_above = TRUE}.", "bad_input")
   if(!is.null(tree)){
     # make sure node labels are assigned and unique
     if(is.null(tree$node.label) || any(duplicated(tree$node.label)))
@@ -53,13 +53,13 @@ bind_tip = function(tree = NULL, where, tip_label,
   }
 
   if(!where %in% tree_tbl$label)
-    stop("`where` ('", where, "') is not a tip or node label of the tree.")
+    rtrees_abort("{.arg where} ({.val {where}}) is not a tip or node label of the tree.", "bad_input")
   tree_tbl_node = tree_tbl[tree_tbl$label == where, ]
   at_root = tree_tbl_node$parent == tree_tbl_node$node
   node_height = node_heights[where]
 
   if(at_root & new_node_above & !tree_tbl_node$is_tip)
-    message("New tip cannot be inserted above the root; attached instead.")
+    cli::cli_inform("A new tip cannot be inserted above the root; it is attached to the root instead.")
 
   # Delegate all arithmetic to C++: two single-pass loops over the table.
   res <- bind_tip_core_cpp(
@@ -111,9 +111,9 @@ bind_tip_df = function(tree = NULL, where, tip_label,
                        frac = 0.5, new_node_above = FALSE,
                        node_label = NULL, return_tree = TRUE,
                        tree_tbl = NULL, node_heights = NULL, use_castor = FALSE){
-  if(frac > 1 | frac < 0) stop("frac must be between 0 and 1.")
-  if(is.null(tree) & is.null(tree_tbl)) stop("No input tree, please assign one.")
-  if(!is.null(tree_tbl) & is.null(node_heights)) stop("Please specify node_heights.")
+  if(frac > 1 | frac < 0) rtrees_abort("{.arg frac} must be between 0 and 1.", "bad_input")
+  if(is.null(tree) & is.null(tree_tbl)) rtrees_abort("Please give a tree with {.arg tree} or {.arg tree_tbl}.", "bad_input")
+  if(!is.null(tree_tbl) & is.null(node_heights)) rtrees_abort("{.arg node_heights} is needed with {.arg tree_tbl}.", "bad_input")
   if(!is.null(tree)){
     # make sure node labels are assigned and unique
     if(is.null(tree$node.label) || any(duplicated(tree$node.label)))
@@ -129,7 +129,7 @@ bind_tip_df = function(tree = NULL, where, tip_label,
     tree_tbl$is_tip = tree_tbl$isTip
   } 
   if(!where %in% tree_tbl$label)
-    stop("`where` ('", where, "') is not a tip or node label of the tree.")
+    rtrees_abort("{.arg where} ({.val {where}}) is not a tip or node label of the tree.", "bad_input")
   tree_tbl_node = tree_tbl[tree_tbl$label == where, ] # original node
   if(!tree_tbl_node$isTip){
     if(use_castor){
@@ -147,7 +147,7 @@ bind_tip_df = function(tree = NULL, where, tip_label,
   tree_tbl_2 = tree_tbl # to hold results
   
   if(!tree_tbl_node$isTip) { # the target is a node
-    if(at_root & new_node_above) message("New tip cannot be inserted above the root; attached instead.")
+    if(at_root & new_node_above) cli::cli_inform("A new tip cannot be inserted above the root; it is attached to the root instead.")
     if(new_node_above & !at_root){ # insert above the target location node
       # add node first, push the numbers of nodes if they are after the inserted one
       tree_tbl_2$parent[tree_tbl_2$parent >= node_orig] = tree_tbl_2$parent[tree_tbl_2$parent >= node_orig] + 1L

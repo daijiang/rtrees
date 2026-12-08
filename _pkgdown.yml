@@ -5,6 +5,7 @@ reference:
   - title: "Main function"
     contents: 
       - get_tree
+      - check_sp_list
   - title: "Other helper functions"
     contents: 
       - sp_list_df

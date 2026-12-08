@@ -6,4 +6,5 @@
 #' @keywords internal
 #' @useDynLib rtrees, .registration = TRUE
 #' @importFrom Rcpp evalCpp
+#' @importFrom utils globalVariables
 "_PACKAGE"

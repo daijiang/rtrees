@@ -140,11 +140,11 @@ test_tree = get_tree(sp_list = test_fish_list,
                      taxon = "fish",
                      scenario = "at_basal_node",
                      show_grafted = TRUE)
-#> 
-#> 6 species added at genus level (*)
-#> 1 species have no co-family species in the mega-tree, skipped
-#> (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): 
-#> Barathronus_bicolor
+#> 6 species added at genus level (*).
+#> 1 species skipped, as the mega-tree has no species of its family:
+#> "Barathronus_bicolor".
+#> ℹ If the family is unknown or wrong, give it in a family column of `sp_list`
+#>   (see `sp_list_df()`).
 plot(test_tree, no.margin = T)
 ```
 
@@ -193,8 +193,7 @@ test_tree2 = get_tree(sp_list = test_fish_list,
                      scenario = "at_basal_node",
                      show_grafted = TRUE,
                      fish_tree = "all-taxon")
-#> Wow, all species are already in the mega-tree!
-#>   |                                                                              |                                                                      |   0%  |                                                                              |=                                                                     |   2%  |                                                                              |===                                                                   |   4%  |                                                                              |====                                                                  |   6%  |                                                                              |======                                                                |   8%  |                                                                              |=======                                                               |  10%  |                                                                              |=========                                                             |  12%  |                                                                              |==========                                                            |  14%  |                                                                              |===========                                                           |  16%  |                                                                              |=============                                                         |  18%  |                                                                              |==============                                                        |  20%  |                                                                              |================                                                      |  22%  |                                                                              |=================                                                     |  24%  |                                                                              |===================                                                   |  27%  |                                                                              |====================                                                  |  29%  |                                                                              |=====================                                                 |  31%  |                                                                              |=======================                                               |  33%  |                                                                              |========================                                              |  35%  |                                                                              |==========================                                            |  37%  |                                                                              |===========================                                           |  39%  |                                                                              |=============================                                         |  41%  |                                                                              |==============================                                        |  43%  |                                                                              |===============================                                       |  45%  |                                                                              |=================================                                     |  47%  |                                                                              |==================================                                    |  49%  |                                                                              |====================================                                  |  51%  |                                                                              |=====================================                                 |  53%  |                                                                              |=======================================                               |  55%  |                                                                              |========================================                              |  57%  |                                                                              |=========================================                             |  59%  |                                                                              |===========================================                           |  61%  |                                                                              |============================================                          |  63%  |                                                                              |==============================================                        |  65%  |                                                                              |===============================================                       |  67%  |                                                                              |=================================================                     |  69%  |                                                                              |==================================================                    |  71%  |                                                                              |===================================================                   |  73%  |                                                                              |=====================================================                 |  76%  |                                                                              |======================================================                |  78%  |                                                                              |========================================================              |  80%  |                                                                              |=========================================================             |  82%  |                                                                              |===========================================================           |  84%  |                                                                              |============================================================          |  86%  |                                                                              |=============================================================         |  88%  |                                                                              |===============================================================       |  90%  |                                                                              |================================================================      |  92%  |                                                                              |==================================================================    |  94%  |                                                                              |===================================================================   |  96%  |                                                                              |===================================================================== |  98%  |                                                                              |======================================================================| 100%
+#> All species are already in the mega-tree.
 test_tree2
 #> 50 phylogenetic trees
 plot(ladderize(test_tree2[[1]]), no.margin = T)
@@ -216,15 +215,10 @@ test_tree_sp = c("Rosa_sp", "Rubus_sp", "Amelanchier_sp", "Prunus_sp", "Sorbus_s
 
 plot(get_tree(sp_list = test_tree_sp, tree = test_tree, taxon = "plant",
               show_grafted = T, tree_by_user = T), type = "fan")
-#> Not all genus can be found in the phylogeny.
-#> Warning: For user provided phylogeny, without a classification for all genus of species in the phylogeny,
-#>               it is unlikely to find the most recent ancestor for genus and family; here we proceed the phylogeny
-#>               by adding root information for genus and family that can be found in the phylogeny or species list but
-#>               we recommend to prepare the phylogeny using `add_root_info()` with a classification
-#>               data frame with all tips first.
-#> 
-#> 5 species added at genus level (*)
-#> 1 species added at family level (**)
+#> Not all genera of the species are in `tree`; their species are grafted at
+#> family level.
+#> 5 species added at genus level (*).
+#> 1 species added at family level (**).
 ```
 
 <img src="man/figures/README-unnamed-chunk-10-1.png" alt="" width="100%" />
@@ -257,21 +251,26 @@ test_tree_sp_df$close_sp = NA
 test_tree_sp_df$close_sp[1] = "Rosa_acicularis" # bind Rosa_sp to here
 plot(get_tree(sp_list = test_tree_sp_df, tree = test_tree, taxon = "plant",
               show_grafted = T, tree_by_user = T), type = "fan")
-#> Not all genus can be found in the phylogeny.
-#> Warning: For user provided phylogeny, without a classification for all genus of species in the phylogeny,
-#>               it is unlikely to find the most recent ancestor for genus and family; here we proceed the phylogeny
-#>               by adding root information for genus and family that can be found in the phylogeny or species list but
-#>               we recommend to prepare the phylogeny using `add_root_info()` with a classification
-#>               data frame with all tips first.
-#> 
-#> 5 species added at genus level (*)
-#> 1 species added at family level (**)
+#> Not all genera of the species are in `tree`; their species are grafted at
+#> family level.
+#> 5 species added at genus level (*).
+#> 1 species added at family level (**).
 ```
 
 <img src="man/figures/README-unnamed-chunk-11-1.png" alt="" width="100%" />
 
 # Some notes
 
+- **Checking species names is up to the user.** rtrees matches names
+  exactly (after removing white space and replacing spaces by
+  underscores); it does not correct misspelled names or resolve
+  synonyms. A name that does not match a tip of the mega-tree, for
+  example because of a typo or a synonym, is treated as a species
+  missing from the mega-tree and is grafted next to its genus or family,
+  or skipped. Check and standardize your species names (e.g., against
+  the taxonomy of the mega-tree) first; `check_sp_list()` does a basic
+  check that shows where each species would be placed and flags names
+  that look unusual.
 - If `tree` is specified, then `taxon` can be ignored if all genera in
   the species list are present in the phylogeny.
 - If a species does not have a co-family species in the mega-tree, it

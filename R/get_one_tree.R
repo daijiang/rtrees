@@ -15,15 +15,15 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
                         tree_by_user = FALSE,
                         .progress = "text", dt = TRUE) {
   if(!missing(dt))
-    warning("`dt` is deprecated and ignored.", call. = FALSE)
+    cli::cli_warn("{.arg dt} is deprecated and ignored.")
   if(!inherits(tree, "phylo"))
-    stop("`tree` must be a phylogeny with class 'phylo'.")
+    rtrees_abort("{.arg tree} must be a phylogeny of class {.cls phylo}.", "bad_tree")
   if(is.null(tree$edge.length))
-    stop("`tree` must have branch lengths.")
+    rtrees_abort("{.arg tree} must have branch lengths.", "bad_tree")
   # a tree without root information can only be a user's own tree
   if(!tree_by_user && is.null(tree$genus_family_root)) tree_by_user = TRUE
   if(tree_by_user & all(!grepl("_", tree$tip.label)))
-    stop("Please change the tree's tip labels to be the format of genus_sp.")
+    rtrees_abort("The tip labels of {.arg tree} must be species names such as {.val Genus_epithet}.", "bad_tree")
   if(tree_by_user) tree = rm_stars(tree)
   # `%fin%` (fastmatch) compares the encoding flag as well as the bytes, unlike
   # base match(), so a species name with a non-ASCII character (hybrid signs
@@ -38,14 +38,17 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   sp_list = sp_list_df(unique(sp_list)) # remove duplication and prep genus, family
   sp_list$species = enc2utf8(sp_list$species)
   if(length(unique(sp_list$species)) < 2)
-    stop("At least two species are needed to derive a phylogeny.")
+    rtrees_abort("At least two species are needed to derive a phylogeny.", "too_few_species")
 
   all_genus_in_tree = all(unique(sp_list$genus) %fin% tree_genus)
   # if TRUE, no taxon is required
   if(!all_genus_in_tree){
     if((!"family" %fin% names(sp_list))){ # no family info
-      if(is.null(taxon)) 
-        stop("Please specify `taxon` as not all genus are in the tree.")
+      if(is.null(taxon))
+        rtrees_abort(c(
+          "Some genera of the species are not in {.arg tree}, so their family is needed.",
+          "i" = "Specify {.arg taxon}, or give a {.field family} column in {.arg sp_list}."
+        ), "no_taxon")
       sp_list = sp_list_df(sp_list$species, taxon) # add family information
     }
   }
@@ -102,7 +105,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   }
   
   if(nrow(sp_out_tree) == 0){
-    message("Wow, all species are already in the mega-tree!")
+    cli::cli_inform("All species are already in the mega-tree.")
     tree_sub = ape::drop.tip(tree, setdiff(tree$tip.label, sp_list$species))
     tree_sub$graft_status = tibble::tibble(
       tip_label = tree_sub$tip.label,
@@ -114,7 +117,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   
   if(tree_by_user){
     if(!is.null(tree$genus_family_root)) 
-      warning("The phylogeny has basal node information, are you sure this is an user provided tree?")
+      cli::cli_warn("{.arg tree} has root information ({.field genus_family_root}) from {.fn add_root_info}; is it really a user-provided tree?")
     # genera named in `close_genus` need root information too
     close_genera = if("close_genus" %fin% names(sp_out_tree)) {
       cg = unique(as.character(sp_out_tree$close_genus))
@@ -125,30 +128,42 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
                            genus_list = unique(c(sp_out_tree$genus, close_genera)),
                            show_warning = FALSE)
     } else { # some genus not in the tree
-      message("Not all genus can be found in the phylogeny.")
-      if(is.null(tree$genus_family_root)){
-        warning("For user provided phylogeny, without a classification for all genus of species in the phylogeny,
-              it is unlikely to find the most recent ancestor for genus and family; here we proceed the phylogeny
-              by adding root information for genus and family that can be found in the phylogeny or species list but
-              we recommend to prepare the phylogeny using `add_root_info()` with a classification
-              data frame with all tips first.", call. = FALSE, immediate. = TRUE)
-      }
+      cli::cli_inform("Not all genera of the species are in {.arg tree}; their species are grafted at family level.")
       genus_not_in_tree = dplyr::filter(sp_out_tree, !genus %fin% tree_genus)
-      
+
+      # the families of the tips come from this classification
+      cls_tips = if(is.null(taxon) &
+                    inherits(sp_list, "data.frame") &
+                    all(c("genus", "family") %fin% names(sp_list))){
+        unique(sp_list[, c("genus", "family")])
+      } else {
+        if((!taxon %in% rtrees::taxa_supported) & !all_genus_in_tree){
+          unique(classifications[classifications$taxon == taxon, ])
+        } else {
+          unique(rtrees::classifications[rtrees::classifications$taxon == taxon, ])
+        }
+      }
+
+      # tips whose family is unknown are left out when finding where a family
+      # starts, which matters only if they belong to it and branch off early
+      if(is.null(tree$genus_family_root)){
+        genus_known = cls_tips$genus[!is.na(cls_tips$family) & cls_tips$family != ""]
+        tip_genus = genus_of(tree$tip.label)
+        genus_unknown = unique(tip_genus[!tip_genus %in% genus_known])
+        n_tips = sum(!tip_genus %in% genus_known)
+        if(n_tips > 0){
+          cli::cli_warn(c(
+            "{n_tips} tip{?s} of {.arg tree} ({length(genus_unknown)} gen{?us/era}) {cli::qty(n_tips)}ha{?s/ve} a genus that is not in the classification, so {?its/their} family is unknown: {.val {genus_unknown}}.",
+            "i" = "The start of a family in {.arg tree} is found from the tips whose family is known. If some of these tips belong to a family and branch off early in it, species grafted to that family are placed after the family's real start.",
+            "i" = "To avoid this, prepare {.arg tree} with {.fn add_root_info} and a classification (genus, family) of all its tips."
+          ))
+        }
+      }
+
       # add root information for species not in the tree
       tree = add_root_info(
-        tree, 
-        classification = if(is.null(taxon) & 
-                            inherits(sp_list, "data.frame") & 
-                            all(c("genus", "family") %fin% names(sp_list))){
-          unique(sp_list[, c("genus", "family")])
-        } else {
-          if((!taxon %in% rtrees::taxa_supported) & !all_genus_in_tree){
-            unique(classifications[classifications$taxon == taxon, ])
-          } else {
-            unique(rtrees::classifications[rtrees::classifications$taxon == taxon, ])
-          }
-        }, 
+        tree,
+        classification = cls_tips,
         process_all_tips = FALSE,
         genus_list = {
           gl = unique(c(setdiff(sp_out_tree$genus, genus_not_in_tree$genus), close_genera))
@@ -199,12 +214,13 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
 
   n_spp_to_show_progress = 200
   if(nrow(sp_out_tree) > n_spp_to_show_progress){
-    progress <- create_progress_bar(.progress)
+    progress <- create_progress_bar(.progress, label = "Grafting species")
     progress$init(nrow(sp_out_tree))
     on.exit(progress$term())
   }
 
   n_sp <- nrow(sp_out_tree)
+  close_genus_absent = character(0) # species whose close_genus is not in the tree
 
   for(i in seq_len(n_sp)){
     if(nrow(sp_out_tree) > n_spp_to_show_progress)
@@ -227,8 +243,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
         where_loc_i2 = sp_out_tree$close_genus[i]
       } else {
         if(!is.na(sp_out_tree$close_genus[i]) && sp_out_tree$close_genus[i] != "")
-          warning("The genus specified for ", sp_out_tree$species[i],
-                  " is not in the phylogeny.")
+          close_genus_absent = c(close_genus_absent, sp_out_tree$species[i])
       }
     }
 
@@ -407,8 +422,10 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
     }
 
     # ---- Graft ----
-    if(length(where_loc) != 1 || is.na(where_loc))
-      stop("Cannot find where to graft ", sp_out_tree$species[i], ".")
+    if(length(where_loc) != 1 || is.na(where_loc)) {
+      sp_i = sp_out_tree$species[i]
+      cli::cli_abort("Cannot find where to graft {.val {sp_i}}.", .internal = TRUE)
+    }
     nh_val <- node_hts_env[[where_loc]]
     if(is.null(nh_val)) nh_val <- 0.0
     new_rows <- gt_graft(gt, where = where_loc,
@@ -431,29 +448,32 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   tree_full = vecs_to_phylo(gt_export(gt))
   rm(gt)
   
-  # if(nrow(sp_out_tree) > 100){
-  #   close(progbar)
-  # }
-  
-  if(any(sp_out_tree$status == "*")) {
-    message("\n", sum(sp_out_tree$status == "*"), " species added at genus level (*) \n")
+  if(length(close_genus_absent)){
+    cli::cli_warn("For {length(close_genus_absent)} species, the genus in {.field close_genus} is not in the mega-tree and was ignored: {.val {close_genus_absent}}.")
   }
-  
-  if(any(sp_out_tree$status == "**")) {
-    message(sum(sp_out_tree$status == "**"), " species added at family level (**) \n")
+
+  n_genus_level = sum(sp_out_tree$status == "*")
+  n_family_level = sum(sp_out_tree$status == "**")
+  if(n_genus_level > 0) {
+    cli::cli_inform("{n_genus_level} species added at genus level (*).")
   }
-  
+  if(n_family_level > 0) {
+    cli::cli_inform("{n_family_level} species added at family level (**).")
+  }
+
   # report skipped species before the check below, so that users see why too
   # few species could be placed
   sp_no_family = sp_out_tree$species[sp_out_tree$status == "No co-family species in the mega-tree"]
   if(length(sp_no_family)){
-    message(length(sp_no_family), " species have no co-family species in the mega-tree, skipped\n(if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): \n",
-            paste(sp_no_family, collapse = ", "))
+    cli::cli_inform(c(
+      "{length(sp_no_family)} species skipped, as the mega-tree has no species of {?its/their} famil{?y/ies}: {.val {sp_no_family}}.",
+      "i" = "If the family is unknown or wrong, give it in a {.field family} column of {.arg sp_list} (see {.fn sp_list_df})."
+    ))
   }
 
   if(sum(tree_full$tip.label %fin% sp_list$species) < 2)
-    stop("Fewer than two of the species could be placed on the mega-tree; ",
-         "a phylogeny needs at least two.")
+    rtrees_abort("Fewer than two species could be placed on the mega-tree; a phylogeny needs at least two.",
+                 "too_few_species")
   tree_sub = castor::get_subtree_with_tips(tree_full, sp_list$species)$subtree
   # the C++ grafting round-trip drops the UTF-8 flag from the labels it returns
   tree_sub$tip.label = enc2utf8(tree_sub$tip.label)

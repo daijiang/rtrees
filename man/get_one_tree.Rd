@@ -67,7 +67,10 @@ the same genus; \verb{**} will be appended if it was grafted within the same fam
 automatically when \code{tree} has no genus and family root information (\code{tree$genus_family_root}, see
 \code{\link[=add_root_info]{add_root_info()}}), as is the case for a mega-tree that does not come from the \code{megatrees} package.}
 
-\item{.progress}{Form of progress bar, default to be text.}
+\item{.progress}{Progress bar: \code{"text"} (default) shows a progress bar (from 'cli') in interactive
+sessions when grafting many species or processing a set of mega-trees takes more than a few seconds;
+\code{"none"} shows none. It can also be an object with functions \code{init(n)}, \code{step()}, and \code{term()}, as used
+by the rtrees Shiny app.}
 
 \item{dt}{Deprecated and ignored.}
 }

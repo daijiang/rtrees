@@ -74,7 +74,10 @@ automatically when \code{tree} has no genus and family root information (\code{t
 
 \item{mc_cores}{Number of cores for parallel processing when \code{tree} is a list of trees. The default, 1, processes the trees one after another; starting parallel workers takes a few seconds, so use more cores only for many trees or long species lists (e.g., \code{mc_cores = parallelly::availableCores() - 2}). The \code{future} plan in place before the call is restored when it returns.}
 
-\item{.progress}{Form of progress bar, default to be text.}
+\item{.progress}{Progress bar: \code{"text"} (default) shows a progress bar (from 'cli') in interactive
+sessions when grafting many species or processing a set of mega-trees takes more than a few seconds;
+\code{"none"} shows none. It can also be an object with functions \code{init(n)}, \code{step()}, and \code{term()}, as used
+by the rtrees Shiny app.}
 
 \item{fish_tree}{Which fish tree do you want to use? If it is "timetree" (default), it will be the smaller time tree with 11638 species
 that all have sequence data; if it is "all-taxon", then it will be the 100 larger posterior phylogenies with 31516 species.}
@@ -101,6 +104,27 @@ phylogeny per mega-tree from a set of mega-trees (e.g., posterior trees). If a
 species is not in the mega-tree, it is grafted onto the mega-tree following one
 of two scenarios (see \code{scenario}).
 }
+\section{Species names}{
+
+Species names are matched exactly to the tips of the mega-tree, after removing
+white space around them, replacing spaces by underscores, and capitalizing the
+first letter. rtrees does not correct misspelled names or resolve synonyms: a
+name that does not match a tip (e.g., a typo, or another name for a species in the
+mega-tree) is grafted as a new species of its genus or family, or skipped. It is
+the user's responsibility to check and standardize species names before deriving
+a phylogeny; \code{\link[=check_sp_list]{check_sp_list()}} does a basic check and shows where each species
+would be placed.
+}
+
+\section{Errors}{
+
+Errors raised by rtrees have the class \code{"rtrees_error"} and one of
+\code{"rtrees_error_bad_input"}, \code{"rtrees_error_bad_tree"}, \code{"rtrees_error_unknown_taxon"},
+\code{"rtrees_error_no_taxon"} (the family of some species is needed but unknown), or
+\code{"rtrees_error_too_few_species"}, so that code can handle them with
+\code{\link[=tryCatch]{tryCatch()}} without matching the message.
+}
+
 \examples{
 test_sp <- c(
   "Serrasalmus_geryi", "Careproctus_reinhardti", "Gobiomorphus_coxii",
@@ -113,4 +137,7 @@ test_tree <- get_tree(
   taxon = "fish",
   show_grafted = TRUE
 )
+}
+\seealso{
+\code{\link[=check_sp_list]{check_sp_list()}} to check a species list first.
 }

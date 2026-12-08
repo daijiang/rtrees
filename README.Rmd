@@ -173,6 +173,7 @@ plot(get_tree(sp_list = test_tree_sp_df, tree = test_tree, taxon = "plant",
 
 # Some notes 
 
+- **Checking species names is up to the user.** rtrees matches names exactly (after removing white space and replacing spaces by underscores); it does not correct misspelled names or resolve synonyms. A name that does not match a tip of the mega-tree, for example because of a typo or a synonym, is treated as a species missing from the mega-tree and is grafted next to its genus or family, or skipped. Check and standardize your species names (e.g., against the taxonomy of the mega-tree) first; `check_sp_list()` does a basic check that shows where each species would be placed and flags names that look unusual.
 - If `tree` is specified, then `taxon` can be ignored if all genera in the species list are present in the phylogeny.
 - If a species does not have a co-family species in the mega-tree, it will be skipped.
 - If `show_grafted = TRUE`, species that are grafted will have one or two `*` at the end of their names.

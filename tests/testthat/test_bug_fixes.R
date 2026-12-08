@@ -537,3 +537,28 @@ test_that("derived trees are valid phylo objects", {
   out = capture.output(ape::checkValidPhylo(tt))
   expect_false(any(grepl("MODERATE|FATAL", out)))
 })
+
+test_that("user tree: species whose families are all absent are skipped, not an error", {
+  # add_root_info() got a 0-row table and failed in `1:nrow()` (rtrees <= 2.1.0 dev)
+  tt <- ape::read.tree(text = "((Rosa_canina:1,Rubus_odoratus:1):1,Geum_rivale:2);")
+  expect_message(
+    out <- suppressWarnings(get_tree(c("Rosa_canina", "Rubus_novus", "Abies_alba"),
+                                     tree = tt, taxon = "plant")),
+    "1 species skipped"
+  )
+  expect_setequal(out$tip.label, c("Rosa_canina", "Rubus_novus"))
+})
+
+test_that("user tree: warn only about tips whose family is unknown", {
+  tt <- ape::read.tree(text = "((Fakegenus_a:2,(Rosa_canina:1,Rubus_odoratus:1):1):1,(Geum_rivale:1,Othergenus_b:1,Othergenus_c:1):2);")
+  sp <- c("Rosa_canina", "Rubus_odoratus", "Prunus_x")
+  expect_warning(
+    suppressMessages(get_tree(sp, tree = tt, taxon = "plant")),
+    "3 tips of `tree` \\(2 genera\\) have a genus"
+  )
+  # all tips have a known family: a message, no warning
+  tt2 <- ape::drop.tip(tt, c("Fakegenus_a", "Othergenus_b", "Othergenus_c"))
+  expect_no_warning(
+    expect_message(get_tree(sp, tree = tt2, taxon = "plant"), "Not all genera")
+  )
+})
