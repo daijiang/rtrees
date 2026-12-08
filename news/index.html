@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rtrees</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,9 +36,22 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/daijiang/rtrees/blob/v2.1.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/daijiang/rtrees/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.1.1" id="rtrees-211">rtrees 2.1.1<a class="anchor" aria-label="anchor" href="#rtrees-211"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-2-1-1">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-2-1-1"></a></h3>
+<ul><li>New nodes added when grafting are named <code>N&lt;number&gt;</code> while skipping names already in the tree. A user’s tree could already have such node labels, for example a tree derived by rtrees, saved, and later used to add more species; the tree then had duplicated node labels, and a species grafted at one of those nodes could be placed in the wrong clade without any warning.</li>
+<li>When all species are already in the mega-tree, the output tree no longer carries the mega-tree’s root information (<code>genus_family_root</code>), which did not match the smaller tree. Passing such a tree back to <code><a href="../reference/get_tree.html">get_tree()</a></code> failed with an unclear error (“label … not found in tree”).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="speed-2-1-1">Speed<a class="anchor" aria-label="anchor" href="#speed-2-1-1"></a></h3>
+<ul><li>
+<code><a href="../reference/get_tree.html">get_tree()</a></code> is much faster when grafting tens of thousands of species. The grafting loop no longer updates tibble columns one element at a time (each such update copied the whole column) and finds genus and family root information with hashed lookups instead of scanning the table. Grafting 50,000 species onto <code>tree_plant_Carruthers</code> takes about 2 s instead of 17 s. This does not change the trees produced, including with <code>random_below_basal</code> and a fixed seed.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.1.0" id="rtrees-210">rtrees 2.1.0<a class="anchor" aria-label="anchor" href="#rtrees-210"></a></h2><p class="text-muted">CRAN release: 2026-12-08</p>
 <div class="section level3">

@@ -1,5 +1,32 @@
 # Changelog
 
+## rtrees 2.1.1
+
+### Bug fixes
+
+- New nodes added when grafting are named `N<number>` while skipping
+  names already in the tree. A user’s tree could already have such node
+  labels, for example a tree derived by rtrees, saved, and later used to
+  add more species; the tree then had duplicated node labels, and a
+  species grafted at one of those nodes could be placed in the wrong
+  clade without any warning.
+- When all species are already in the mega-tree, the output tree no
+  longer carries the mega-tree’s root information (`genus_family_root`),
+  which did not match the smaller tree. Passing such a tree back to
+  [`get_tree()`](https://daijiang.github.io/rtrees/reference/get_tree.md)
+  failed with an unclear error (“label … not found in tree”).
+
+### Speed
+
+- [`get_tree()`](https://daijiang.github.io/rtrees/reference/get_tree.md)
+  is much faster when grafting tens of thousands of species. The
+  grafting loop no longer updates tibble columns one element at a time
+  (each such update copied the whole column) and finds genus and family
+  root information with hashed lookups instead of scanning the table.
+  Grafting 50,000 species onto `tree_plant_Carruthers` takes about 2 s
+  instead of 17 s. This does not change the trees produced, including
+  with `random_below_basal` and a fixed seed.
+
 ## rtrees 2.1.0
 
 CRAN release: 2026-12-08

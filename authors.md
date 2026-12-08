@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/daijiang/rtrees/blob/v2.1.0/inst/CITATION)
+[`inst/CITATION`](https://github.com/daijiang/rtrees/blob/master/inst/CITATION)
 
 Li, D. (2023). rtrees: an R package to assemble phylogenetic trees from
 megatrees. Ecography, 2023(7), e06643.
