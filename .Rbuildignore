@@ -19,3 +19,4 @@
 ^vignettes/.*\.png$
 ^validate_fixes\.R$
 ^tests/testthat/_problems$
+^rtrees_shiny$
