@@ -443,6 +443,14 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
     message(sum(sp_out_tree$status == "**"), " species added at family level (**) \n")
   }
   
+  # report skipped species before the check below, so that users see why too
+  # few species could be placed
+  sp_no_family = sp_out_tree$species[sp_out_tree$status == "No co-family species in the mega-tree"]
+  if(length(sp_no_family)){
+    message(length(sp_no_family), " species have no co-family species in the mega-tree, skipped\n(if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): \n",
+            paste(sp_no_family, collapse = ", "))
+  }
+
   if(sum(tree_full$tip.label %fin% sp_list$species) < 2)
     stop("Fewer than two of the species could be placed on the mega-tree; ",
          "a phylogeny needs at least two.")
@@ -478,10 +486,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
                       ifelse(grepl("[^*]\\*{1}$", graft_status$tip_label), "grafted at genus level",
                              "existing species in the megatree"))
   
-  if(any(sp_out_tree$status == "No co-family species in the mega-tree")){
-    sp_no_family = sp_out_tree$species[sp_out_tree$status == "No co-family species in the mega-tree"]
-    message(length(sp_no_family), " species have no co-family species in the mega-tree, skipped\n(if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): \n",
-            paste(sp_no_family, collapse = ", "))
+  if(length(sp_no_family)){
     graft_status = dplyr::bind_rows(graft_status, 
                                     data.frame(species = sp_no_family, 
                                                   status = rep("skipped as no co-family in the megatree", 

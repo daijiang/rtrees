@@ -490,11 +490,14 @@ test_that("fewer than two species give a clear error", {
                "At least two species")
   expect_error(get_tree("Rosa_novus", tree = rosaceae_tree, tree_by_user = TRUE),
                "At least two species")
-  # two species, but one has no co-family species in the tree
+  # two species, but one has no co-family species in the tree: the skipped
+  # species is reported before the error
   sp = data.frame(species = c("Rosa_novus", "Pinus_novus"), genus = c("Rosa", "Pinus"),
                   family = c("Rosaceae", "Pinaceae"))
-  expect_error(suppressMessages(suppressWarnings(
-    get_tree(sp, tree = rosaceae_tree, tree_by_user = TRUE))), "Fewer than two")
+  expect_message(
+    expect_error(suppressWarnings(
+      get_tree(sp, tree = rosaceae_tree, tree_by_user = TRUE)), "Fewer than two"),
+    "Pinus_novus")
 })
 
 test_that("an empty close_genus does not warn", {
