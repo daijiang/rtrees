@@ -2,6 +2,8 @@
 
 ## rtrees 2.1.0
 
+CRAN release: 2026-12-08
+
 ### Breaking changes
 
 - The graft status of species already in the mega-tree is now spelled
