@@ -107,6 +107,8 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   if(nrow(sp_out_tree) == 0){
     cli::cli_inform("All species are already in the mega-tree.")
     tree_sub = ape::drop.tip(tree, setdiff(tree$tip.label, sp_list$species))
+    # the root information of the mega-tree does not apply to the subtree
+    tree_sub$genus_family_root = NULL
     tree_sub$graft_status = tibble::tibble(
       tip_label = tree_sub$tip.label,
       species = tree_sub$tip.label,
@@ -194,7 +196,74 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
     sp_out_tree = sp_out_tree[keep, ] # original row order preserved
   }
 
-  sp_out_tree$status = ""
+  # The loop below works on plain vectors, not on tibble columns: assigning
+  # one element of a tibble column copies the whole column, which made the
+  # loop quadratic in the number of species grafted. Status and genus are
+  # written back to `sp_out_tree` after the loop.
+  n_sp <- nrow(sp_out_tree)
+  sp_species = sp_out_tree$species
+  sp_genus = sp_out_tree$genus
+  sp_family = if("family" %fin% names(sp_out_tree)) sp_out_tree$family else rep(NA_character_, n_sp)
+  if(close_sp_specified) sp_close_sp = sp_out_tree$close_sp
+  if(close_genus_specified) sp_close_genus = sp_out_tree$close_genus
+  graft_flag = character(n_sp)
+  # TRUE if a later species in the list has the same genus (the genus as given,
+  # before any `close_genus` replacement)
+  genus_dup_later = duplicated(sp_genus, fromLast = TRUE)
+
+  # Root information (`tree$genus_family_root`) as one vector per column, plus
+  # hashed row lookups: `genus_rows` gives which(g_genus == x) and
+  # `family_root_rows` gives which(g_family == x & is.na(g_genus)).
+  g_family = tree$genus_family_root$family
+  g_genus = tree$genus_family_root$genus
+  g_basal_node = tree$genus_family_root$basal_node
+  g_basal_time = tree$genus_family_root$basal_time
+  g_root_node = tree$genus_family_root$root_node
+  g_root_time = tree$genus_family_root$root_time
+  g_n_genus = tree$genus_family_root$n_genus
+  g_n_spp = tree$genus_family_root$n_spp
+  g_only_sp = tree$genus_family_root$only_sp
+  row_key = function(x) paste0("k", x) # an env name cannot be "" or NA
+  # an environment mapping each key to its rows, in increasing order
+  row_index = function(rows, keys){
+    list2env(split(rows, row_key(keys)), envir = new.env(hash = TRUE, parent = emptyenv()))
+  }
+  r = which(!is.na(g_genus))
+  genus_rows = row_index(r, g_genus[r])
+  r = which(is.na(g_genus) & !is.na(g_family))
+  family_root_rows = row_index(r, g_family[r])
+  r = which(!is.na(g_family))
+  family_seen = row_index(r, g_family[r])
+  genus_na_in_root = anyNA(g_genus)
+  rows_of = function(env, x){
+    if(is.na(x)) return(integer(0))
+    r = env[[row_key(x)]]
+    if(is.null(r)) integer(0) else r
+  }
+  # same as `x %fin% g_genus` and `x %fin% g_family`
+  in_root_genus = function(x) if(is.na(x)) genus_na_in_root else !is.null(genus_rows[[row_key(x)]])
+  in_root_family = function(x) if(is.na(x)) anyNA(g_family) else !is.null(family_seen[[row_key(x)]])
+  # append a row (a new genus) to the root information; returns its index
+  root_add_row = function(family, genus, basal_node, basal_time, root_node, root_time, only_sp){
+    k = length(g_genus) + 1L
+    g_family[k] <<- family
+    g_genus[k] <<- genus
+    g_basal_node[k] <<- basal_node
+    g_basal_time[k] <<- basal_time
+    g_root_node[k] <<- root_node
+    g_root_time[k] <<- root_time
+    g_n_genus[k] <<- 1L
+    g_n_spp[k] <<- 1L
+    g_only_sp[k] <<- only_sp
+    if(is.na(genus)){
+      genus_na_in_root <<- TRUE
+      if(!is.na(family)) family_root_rows[[row_key(family)]] = c(family_root_rows[[row_key(family)]], k)
+    } else {
+      genus_rows[[row_key(genus)]] = c(genus_rows[[row_key(genus)]], k)
+    }
+    if(!is.na(family)) family_seen[[row_key(family)]] = c(family_seen[[row_key(family)]], k)
+    k
+  }
 
   # The growing tree lives in C++ (see gt_new() in src/rtrees_cpp.cpp): each
   # graft is O(1) and node numbers are assigned once at the end, so the cost
@@ -206,6 +275,17 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   node_hts_env <- list2env(as.list(ape::branching.times(tree)), hash = TRUE, parent = emptyenv())
   n_internal_initial <- ape::Nnode(tree)
   n_nodes_added <- 0L
+  # Label of a new internal node: N<number of nodes>, skipping labels already
+  # in the tree. A user's tree may already have such labels (e.g., a tree
+  # derived by rtrees and saved with its node labels); a duplicated label
+  # would send later grafts at that node to the wrong place.
+  new_node_label <- function() {
+    repeat {
+      n_nodes_added <<- n_nodes_added + 1L
+      lab <- paste0("N", n_internal_initial + n_nodes_added)
+      if (is.na(gt_row(gt, lab))) return(lab)
+    }
+  }
 
   # nodes that can receive a family-level graft under random_below_basal:
   # genus / family basal and root nodes, plus every node added below
@@ -213,44 +293,44 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
                                tree$genus_family_root$root_node)))
 
   n_spp_to_show_progress = 200
-  if(nrow(sp_out_tree) > n_spp_to_show_progress){
+  show_progress = n_sp > n_spp_to_show_progress
+  if(show_progress){
     progress <- create_progress_bar(.progress, label = "Grafting species")
-    progress$init(nrow(sp_out_tree))
+    progress$init(n_sp)
     on.exit(progress$term())
   }
 
-  n_sp <- nrow(sp_out_tree)
   close_genus_absent = character(0) # species whose close_genus is not in the tree
 
   for(i in seq_len(n_sp)){
-    if(nrow(sp_out_tree) > n_spp_to_show_progress)
+    if(show_progress)
       progress$step()
 
     where_loc_i = where_loc_i2 = NA
 
     if(close_sp_specified){
-      if(!is.na(sp_out_tree$close_sp[i]) &
-         sp_out_tree$close_sp[i] %fin% tree$tip.label){
-        where_loc_i = sp_out_tree$close_sp[i]
+      if(!is.na(sp_close_sp[i]) &
+         sp_close_sp[i] %fin% tree$tip.label){
+        where_loc_i = sp_close_sp[i]
       }
     }
 
     if(close_genus_specified){
-      if(!is.na(sp_out_tree$close_genus[i]) &
-         sp_out_tree$close_genus[i] != "" &
-         sp_out_tree$close_genus[i] %fin% tree_genus){
-        sp_out_tree$genus[i] = sp_out_tree$close_genus[i]
-        where_loc_i2 = sp_out_tree$close_genus[i]
+      if(!is.na(sp_close_genus[i]) &
+         sp_close_genus[i] != "" &
+         sp_close_genus[i] %fin% tree_genus){
+        sp_genus[i] = sp_close_genus[i]
+        where_loc_i2 = sp_close_genus[i]
       } else {
-        if(!is.na(sp_out_tree$close_genus[i]) && sp_out_tree$close_genus[i] != "")
-          close_genus_absent = c(close_genus_absent, sp_out_tree$species[i])
+        if(!is.na(sp_close_genus[i]) && sp_close_genus[i] != "")
+          close_genus_absent = c(close_genus_absent, sp_species[i])
       }
     }
 
     if(!all_genus_in_tree & is.na(where_loc_i) & is.na(where_loc_i2)){
-      if(is.na(sp_out_tree$family[i]) |
-         !sp_out_tree$family[i] %fin% tree$genus_family_root$family){
-        sp_out_tree$status[i] = "No co-family species in the mega-tree"
+      if(is.na(sp_family[i]) |
+         !in_root_family(sp_family[i])){
+        graft_flag[i] = "No co-family species in the mega-tree"
         next()
       }
     }
@@ -260,51 +340,45 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
     fraction = 1/2
     new_genus_entry_added = FALSE  # set TRUE when we register a new genus in family fallback
 
-    if(sp_out_tree$genus[i] %fin% tree$genus_family_root$genus |
+    if(in_root_genus(sp_genus[i]) |
        !is.na(where_loc_i2) | !is.na(where_loc_i)){
-      sp_out_tree$status[i] = "*"
+      graft_flag[i] = "*"
       # tree has species in the same genus
-      idx_row = which(tree$genus_family_root$genus == sp_out_tree$genus[i])
-      root_sub = tree$genus_family_root[idx_row, ]
-      if(isTRUE(root_sub$n_spp == 1) | !is.na(where_loc_i)) { # but only 1 species in this genus
+      idx_row = rows_of(genus_rows, sp_genus[i])
+      if(isTRUE(g_n_spp[idx_row] == 1) | !is.na(where_loc_i)) { # but only 1 species in this genus
         if(!is.na(where_loc_i)){# a close sp specified
           where_loc = where_loc_i
           wi_info <- gt_info(gt, gt_row(gt, where_loc_i))
           new_ht = wi_info$branch.length * (1 - fraction)
-          n_nodes_added <- n_nodes_added + 1L
-          node_label_new = paste0("N", n_internal_initial + n_nodes_added)
+          node_label_new = new_node_label()
           node_hts_env[[node_label_new]] <- new_ht
           add_above_node = TRUE
-          if(!sp_out_tree$genus[i] %fin% tree$genus_family_root$genus){
+          if(!in_root_genus(sp_genus[i])){
             # this is a new genus that has not in the tree
             par_label <- wi_info$parent_label
             nh_par <- node_hts_env[[par_label]]
             if(is.null(nh_par)) nh_par <- 0.0
-            tree$genus_family_root = tibble::add_row(
-              tree$genus_family_root,
-              family = sp_out_tree$family[i],
-              genus = sp_out_tree$genus[i],
-              basal_node = node_label_new,
-              basal_time = new_ht,
-              root_node = par_label,
-              root_time = nh_par,
-              n_genus = 1, n_spp = 1, only_sp = sp_out_tree$species[i])
-            idx_row = nrow(tree$genus_family_root)
+            idx_row = root_add_row(family = sp_family[i],
+                                   genus = sp_genus[i],
+                                   basal_node = node_label_new,
+                                   basal_time = new_ht,
+                                   root_node = par_label,
+                                   root_time = nh_par,
+                                   only_sp = sp_species[i])
           }
         } else {
-          where_loc = root_sub$only_sp
+          where_loc = g_only_sp[idx_row]
           # the new tip will be bind to this species, in the half of its branch length (default frac)
-          new_ht = root_sub$basal_time * (1 - fraction)
-          n_nodes_added <- n_nodes_added + 1L
-          node_label_new = paste0("N", n_internal_initial + n_nodes_added)
+          new_ht = g_basal_time[idx_row] * (1 - fraction)
+          node_label_new = new_node_label()
           node_hts_env[[node_label_new]] <- new_ht
           add_above_node = TRUE
-          tree$genus_family_root$only_sp[idx_row] = NA # now will be more than 1 sp in this genus
-          tree$genus_family_root$basal_node[idx_row] = node_label_new
-          tree$genus_family_root$basal_time[idx_row] = unname(new_ht)
+          g_only_sp[idx_row] = NA # now will be more than 1 sp in this genus
+          g_basal_node[idx_row] = node_label_new
+          g_basal_time[idx_row] = unname(new_ht)
         }
       } else { # more than 1 species in the genus
-        where_loc = root_sub$basal_node # at_basal_node: no new node added
+        where_loc = g_basal_node[idx_row] # at_basal_node: no new node added
         if(scenario == "random_below_basal"){ # randomly select a node in the genus and attach to it, no new node added
           sub = gt_internal_offspring(gt, where_loc)
           if(length(sub$label) > 0){
@@ -313,8 +387,8 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
             potential_locs = c(where_loc, sub_labels)
             bls = sub_bls
             names(bls) = sub_labels
-            bls = c(root_sub$root_time - root_sub$basal_time, bls)
-            names(bls)[1] = root_sub$basal_node
+            bls = c(g_root_time[idx_row] - g_basal_time[idx_row], bls)
+            names(bls)[1] = g_basal_node[idx_row]
             prob = bls/sum(bls)
             where_loc = sample(potential_locs, 1, prob = prob)
           }
@@ -322,32 +396,25 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
       }
     } else {
       # no species in the same genus in the tree, go up to family node
-      sp_out_tree$status[i] = "**"
-      idx_row = which(tree$genus_family_root$family == sp_out_tree$family[i] &
-                        is.na(tree$genus_family_root$genus))
-      root_sub = tree$genus_family_root[idx_row, ]
+      graft_flag[i] = "**"
+      idx_row = rows_of(family_root_rows, sp_family[i])
 
-      if(root_sub$n_spp == 1) { # but only 1 species in this family
-        where_loc = root_sub$only_sp
+      if(g_n_spp[idx_row] == 1) { # but only 1 species in this family
+        where_loc = g_only_sp[idx_row]
         # the new tip will be bind to this species, in the half of its branch length (default frac)
-        new_ht = root_sub$basal_time * (1 - fraction)
-        n_nodes_added <- n_nodes_added + 1L
-        node_label_new = paste0("N", n_internal_initial + n_nodes_added)
+        new_ht = g_basal_time[idx_row] * (1 - fraction)
+        node_label_new = new_node_label()
         node_hts_env[[node_label_new]] <- new_ht
         add_above_node = TRUE
-        tree$genus_family_root = tibble::add_row(tree$genus_family_root,
-                                                 family = sp_out_tree$family[i],
-                                                 genus = sp_out_tree$genus[i],
-                                                 basal_node = node_label_new,
-                                                 basal_time = unname(new_ht),
-                                                 root_node = root_sub$basal_node,
-                                                 root_time = root_sub$basal_time,
-                                                 n_genus = 1,
-                                                 n_spp = 1,
-                                                 only_sp = sp_out_tree$species[i]
-        )
+        root_add_row(family = sp_family[i],
+                     genus = sp_genus[i],
+                     basal_node = node_label_new,
+                     basal_time = unname(new_ht),
+                     root_node = g_basal_node[idx_row],
+                     root_time = g_basal_time[idx_row],
+                     only_sp = sp_species[i])
       } else { # more than 1 species; can be the same genus or different genus
-        where_loc = root_sub$basal_node # for scenario 1, no new node added
+        where_loc = g_basal_node[idx_row] # for scenario 1, no new node added
         if(scenario == "random_below_basal"){ # randomly select a node in the family, no new node added
           # only bind to genus/family basal node, not within genus nodes
           sub = gt_internal_offspring(gt, where_loc, eligible_only = TRUE)
@@ -358,8 +425,8 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
             potential_locs = c(where_loc, sub$label)
             bls = sub$branch.length
             names(bls) = sub$label
-            bls = c(root_sub$root_time - root_sub$basal_time, bls)
-            names(bls)[1] = root_sub$basal_node
+            bls = c(g_root_time[idx_row] - g_basal_time[idx_row], bls)
+            names(bls)[1] = g_basal_node[idx_row]
             prob = bls/sum(bls)
             where_loc = sample(potential_locs, 1, prob = prob)
           }
@@ -393,56 +460,47 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
         # Register a new genus entry only when there are additional missing
         # species from the same new genus, so they form a polytomy clade above
         # the first attached species rather than scattering at the family basal node.
-        if (i < n_sp) {
-          genus_i <- sp_out_tree$genus[i]
-          remaining_genera <- sp_out_tree$genus[(i + 1L):n_sp]
-          n_same_genus_remaining <- sum(
-            remaining_genera == genus_i &
-            !remaining_genera %fin% tree$genus_family_root$genus
-          )
-          if (n_same_genus_remaining > 0L) {
-            tree$genus_family_root = tibble::add_row(
-              tree$genus_family_root,
-              family     = sp_out_tree$family[i],
-              genus      = genus_i,
-              basal_node = root_sub$basal_node,
-              basal_time = root_sub$basal_time,
-              root_node  = root_sub$root_node,
-              root_time  = root_sub$root_time,
-              n_genus    = 1L,
-              n_spp      = 1L,
-              only_sp    = sp_out_tree$species[i]
-            )
-            new_genus_entry_added = TRUE
-          }
+        # (This genus is not in the root information yet, so every later
+        # species of the same genus is such a species.)
+        if (genus_dup_later[i]) {
+          root_add_row(family     = sp_family[i],
+                       genus      = sp_genus[i],
+                       basal_node = g_basal_node[idx_row],
+                       basal_time = g_basal_time[idx_row],
+                       root_node  = g_root_node[idx_row],
+                       root_time  = g_root_time[idx_row],
+                       only_sp    = sp_species[i])
+          new_genus_entry_added = TRUE
         }
       }
       # update genus number
-      tree$genus_family_root$n_genus[idx_row] = tree$genus_family_root$n_genus[idx_row] + 1
+      g_n_genus[idx_row] = g_n_genus[idx_row] + 1
     }
 
     # ---- Graft ----
     if(length(where_loc) != 1 || is.na(where_loc)) {
-      sp_i = sp_out_tree$species[i]
+      sp_i = sp_species[i]
       cli::cli_abort("Cannot find where to graft {.val {sp_i}}.", .internal = TRUE)
     }
     nh_val <- node_hts_env[[where_loc]]
     if(is.null(nh_val)) nh_val <- 0.0
     new_rows <- gt_graft(gt, where = where_loc,
-                         tip_label = sp_out_tree$species[i],
+                         tip_label = sp_species[i],
                          node_label = if (!is.null(node_label_new)) node_label_new else "",
                          frac = fraction, new_node_above = add_above_node,
                          node_height = nh_val)
     if (scenario == "random_below_basal" && new_genus_entry_added) {
       # Correct basal_time to the actual branch length of the first species after
       # random placement (may differ from the family basal time used as initial estimate).
-      tree$genus_family_root$basal_time[nrow(tree$genus_family_root)] <-
+      g_basal_time[length(g_basal_time)] <-
         gt_info(gt, new_rows[length(new_rows)])$branch.length
     }
 
-    # update n_spp in tree$genus_family_root
-    tree$genus_family_root$n_spp[idx_row] = tree$genus_family_root$n_spp[idx_row] + 1
+    # update n_spp in the root information
+    g_n_spp[idx_row] = g_n_spp[idx_row] + 1
   }
+  sp_out_tree$status = graft_flag
+  sp_out_tree$genus = sp_genus
 
   # ---- Post-loop: materialise the final tree (rows already in node order) ----
   tree_full = vecs_to_phylo(gt_export(gt))
