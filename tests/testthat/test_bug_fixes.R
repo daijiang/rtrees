@@ -562,3 +562,32 @@ test_that("user tree: warn only about tips whose family is unknown", {
     expect_message(get_tree(sp, tree = tt2, taxon = "plant"), "Not all genera")
   )
 })
+
+test_that("new node labels do not clash with node labels of a user tree", {
+  # Nnode = 2, but a node is already labelled "N4": the second new node used to
+  # be named "N4" too, and D_x (family F1) was then grafted inside genus B
+  tr <- ape::read.tree(text = "((A_a:1,B_a:1)N4:1,C_a:2)N9;")
+  sp <- tibble::tibble(species = c("A_a", "B_a", "C_a", "A_b", "B_b", "D_x"),
+                       genus   = c("A", "B", "C", "A", "B", "D"),
+                       family  = c("F1", "F1", "F2", "F1", "F1", "F1"))
+  out <- suppressWarnings(suppressMessages(get_tree(sp, tree = tr)))
+  expect_false(anyDuplicated(out$node.label) > 0)
+  # D_x sits on the basal node of family F1 (the old N4), as sister to genera A and B
+  node_f1 <- ape::getMRCA(out, c("A_a", "B_a"))
+  d_parent <- out$edge[out$edge[, 2] == match("D_x", out$tip.label), 1]
+  expect_equal(d_parent, node_f1)
+  expect_equal(out$node.label[node_f1 - ape::Ntip(out)], "N4")
+})
+
+test_that("an output tree with all species already in the mega-tree can be reused", {
+  # it used to keep the mega-tree's genus_family_root, so get_tree() treated it
+  # as a mega-tree with root information and failed with "label ... not found"
+  tr <- megatrees::tree_fish_12k
+  first <- suppressMessages(get_tree(tr$tip.label[1:50], tree = tr, taxon = "fish"))
+  expect_null(first$genus_family_root)
+  g <- table(genus_of(first$tip.label))
+  more <- c(first$tip.label, paste0(names(g)[1:3], "_novus"))
+  second <- suppressWarnings(suppressMessages(get_tree(more, tree = first, taxon = "fish")))
+  expect_setequal(second$tip.label, more)
+  expect_false(anyDuplicated(second$node.label) > 0)
+})

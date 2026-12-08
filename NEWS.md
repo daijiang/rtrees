@@ -1,3 +1,17 @@
+# rtrees (development version)
+
+## Bug fixes
+
+* New nodes added when grafting are named `N<number>` while skipping names
+  already in the tree. A user's tree could already have such node labels, for
+  example a tree derived by rtrees, saved, and later used to add more species;
+  the tree then had duplicated node labels, and a species grafted at one of
+  those nodes could be placed in the wrong clade without any warning.
+* When all species are already in the mega-tree, the output tree no longer
+  carries the mega-tree's root information (`genus_family_root`), which did not
+  match the smaller tree. Passing such a tree back to `get_tree()` failed with
+  an unclear error ("label ... not found in tree").
+
 # rtrees 2.1.0
 
 ## Breaking changes

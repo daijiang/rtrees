@@ -107,6 +107,8 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   if(nrow(sp_out_tree) == 0){
     cli::cli_inform("All species are already in the mega-tree.")
     tree_sub = ape::drop.tip(tree, setdiff(tree$tip.label, sp_list$species))
+    # the root information of the mega-tree does not apply to the subtree
+    tree_sub$genus_family_root = NULL
     tree_sub$graft_status = tibble::tibble(
       tip_label = tree_sub$tip.label,
       species = tree_sub$tip.label,
@@ -206,6 +208,17 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
   node_hts_env <- list2env(as.list(ape::branching.times(tree)), hash = TRUE, parent = emptyenv())
   n_internal_initial <- ape::Nnode(tree)
   n_nodes_added <- 0L
+  # Label of a new internal node: N<number of nodes>, skipping labels already
+  # in the tree. A user's tree may already have such labels (e.g., a tree
+  # derived by rtrees and saved with its node labels); a duplicated label
+  # would send later grafts at that node to the wrong place.
+  new_node_label <- function() {
+    repeat {
+      n_nodes_added <<- n_nodes_added + 1L
+      lab <- paste0("N", n_internal_initial + n_nodes_added)
+      if (is.na(gt_row(gt, lab))) return(lab)
+    }
+  }
 
   # nodes that can receive a family-level graft under random_below_basal:
   # genus / family basal and root nodes, plus every node added below
@@ -271,8 +284,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
           where_loc = where_loc_i
           wi_info <- gt_info(gt, gt_row(gt, where_loc_i))
           new_ht = wi_info$branch.length * (1 - fraction)
-          n_nodes_added <- n_nodes_added + 1L
-          node_label_new = paste0("N", n_internal_initial + n_nodes_added)
+          node_label_new = new_node_label()
           node_hts_env[[node_label_new]] <- new_ht
           add_above_node = TRUE
           if(!sp_out_tree$genus[i] %fin% tree$genus_family_root$genus){
@@ -295,8 +307,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
           where_loc = root_sub$only_sp
           # the new tip will be bind to this species, in the half of its branch length (default frac)
           new_ht = root_sub$basal_time * (1 - fraction)
-          n_nodes_added <- n_nodes_added + 1L
-          node_label_new = paste0("N", n_internal_initial + n_nodes_added)
+          node_label_new = new_node_label()
           node_hts_env[[node_label_new]] <- new_ht
           add_above_node = TRUE
           tree$genus_family_root$only_sp[idx_row] = NA # now will be more than 1 sp in this genus
@@ -331,8 +342,7 @@ get_one_tree = function(sp_list, tree, taxon = NULL,
         where_loc = root_sub$only_sp
         # the new tip will be bind to this species, in the half of its branch length (default frac)
         new_ht = root_sub$basal_time * (1 - fraction)
-        n_nodes_added <- n_nodes_added + 1L
-        node_label_new = paste0("N", n_internal_initial + n_nodes_added)
+        node_label_new = new_node_label()
         node_hts_env[[node_label_new]] <- new_ht
         add_above_node = TRUE
         tree$genus_family_root = tibble::add_row(tree$genus_family_root,
