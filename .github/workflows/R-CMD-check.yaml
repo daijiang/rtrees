@@ -3,8 +3,26 @@
 on:
   push:
     branches: [main, master]
+    paths-ignore:
+      - '.github/workflows/rhub.yaml'
+      - '.github/workflows/pkgdown.yaml'
+      - 'rtrees_shiny/**'
+      - 'data-raw/**'
+      - 'cran-comments.md'
+      - 'CRAN-SUBMISSION'
+      - '_pkgdown.yml'
+      - '**.Rproj'
   pull_request:
     branches: [main, master]
+    paths-ignore:
+      - '.github/workflows/rhub.yaml'
+      - '.github/workflows/pkgdown.yaml'
+      - 'rtrees_shiny/**'
+      - 'data-raw/**'
+      - 'cran-comments.md'
+      - 'CRAN-SUBMISSION'
+      - '_pkgdown.yml'
+      - '**.Rproj'
   workflow_dispatch:
 
 name: R-CMD-check
