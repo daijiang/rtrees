@@ -1,4 +1,4 @@
-# rtrees (development version)
+# rtrees 2.1.1
 
 ## Bug fixes
 
@@ -11,6 +11,16 @@
   carries the mega-tree's root information (`genus_family_root`), which did not
   match the smaller tree. Passing such a tree back to `get_tree()` failed with
   an unclear error ("label ... not found in tree").
+
+## Speed
+
+* `get_tree()` is much faster when grafting tens of thousands of species. The
+  grafting loop no longer updates tibble columns one element at a time (each
+  such update copied the whole column) and finds genus and family root
+  information with hashed lookups instead of scanning the table. Grafting
+  50,000 species onto `tree_plant_Carruthers` takes about 2 s instead of 17 s.
+  This does not change the trees produced, including with `random_below_basal`
+  and a fixed seed.
 
 # rtrees 2.1.0
 
