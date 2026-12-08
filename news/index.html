@@ -48,6 +48,15 @@
 <code><a href="../reference/get_tree.html">get_tree()</a></code> now processes a list of mega-trees one after another by default (<code>mc_cores = 1</code>). Starting parallel workers takes a few seconds, so set <code>mc_cores</code> higher only for many trees or long species lists, e.g. <code>mc_cores = parallelly::availableCores() - 2</code>.</li>
 </ul></div>
 <div class="section level3">
+<h3 id="new-features-2-1-0">New features<a class="anchor" aria-label="anchor" href="#new-features-2-1-0"></a></h3>
+<ul><li>New <code><a href="../reference/check_sp_list.html">check_sp_list()</a></code> does a basic check of a species list before <code><a href="../reference/get_tree.html">get_tree()</a></code>: for each name it predicts whether it is in the mega-tree, will be grafted at genus or family level, or will be skipped, and flags names that look unusual (no epithet, odd characters or capitalization, qualifiers such as <code>sp.</code> or <code>cf.</code>, duplicates). It does not correct misspelled names or resolve synonyms: checking and standardizing species names remains the user’s responsibility, as now stated in <code><a href="../reference/get_tree.html">?get_tree</a></code> and <code><a href="../reference/check_sp_list.html">?check_sp_list</a></code>.</li>
+<li>Messages, warnings, and errors use ‘cli’: they are shorter, list names compactly, and use singular or plural as needed. They can still be silenced with <code><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages()</a></code> and <code><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings()</a></code>.</li>
+<li>Errors have classes, so code can catch them: all have class <code>rtrees_error</code>, plus <code>rtrees_error_bad_input</code>, <code>rtrees_error_bad_tree</code>, <code>rtrees_error_unknown_taxon</code>, <code>rtrees_error_no_taxon</code>, or <code>rtrees_error_too_few_species</code> (see <code><a href="../reference/get_tree.html">?get_tree</a></code>).</li>
+<li>The progress bar is a ‘cli’ progress bar. It shows only in interactive sessions and only when grafting or processing a set of mega-trees takes more than a few seconds. <code>.progress = "none"</code> hides it, and a custom object with <code>init()</code>, <code><a href="https://rdrr.io/r/stats/step.html" class="external-link">step()</a></code>, and <code>term()</code> functions (as in the Shiny app) still works.</li>
+<li>Warnings about genera named in <code>close_genus</code> that are not in the mega-tree are given once, for all such species, instead of once per species.</li>
+<li>With a user’s tree that has no root information, <code><a href="../reference/get_tree.html">get_tree()</a></code> no longer warns every time species are grafted at family level. It warns only when some tips of the tree have a genus that is not in the classification, names those genera, and explains that a family whose tips include them may start earlier in the tree than where its species are grafted.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="classifications-2-1-0">Classifications<a class="anchor" aria-label="anchor" href="#classifications-2-1-0"></a></h3>
 <ul><li>
 <code>classifications</code> now gives one family per genus. In rtrees 2.0.2, 335 plant genera were listed under two families (e.g., <em>Muscari</em> in both Asparagaceae and Hyacinthaceae); WCVP families are kept, with a few hand-checked corrections (<code>data-raw/family_overrides.csv</code>). Species of these genera may be grafted onto a different family than in rtrees 2.0.2.</li>
@@ -83,6 +92,7 @@
 <code>close_genus</code> works with a user-provided tree when the close genus belongs to another family than the species.</li>
 <li>
 <code><a href="../reference/get_tree.html">get_tree()</a></code> returns a <code>multiPhylo</code> (not <code>NULL</code>) for a list of one tree.</li>
+<li>With a user-provided tree, species whose families are all absent from the tree are skipped as documented, instead of giving an error from ‘tibble’.</li>
 <li>
 <code><a href="../reference/get_one_tree.html">get_one_tree()</a></code> works without <code>taxon</code>, which is now optional as documented.</li>
 <li>
@@ -98,7 +108,7 @@
 <li>The <code>dt</code> argument of <code><a href="../reference/get_tree.html">get_tree()</a></code> and <code><a href="../reference/get_one_tree.html">get_one_tree()</a></code>, and the <code>use_castor</code> and <code>sequential</code> arguments of <code><a href="../reference/bind_tip.html">bind_tip()</a></code>, are deprecated and ignored. <code><a href="../reference/bind_tip.html">bind_tip()</a></code> no longer computes the descendants of the target node, which it did not use.</li>
 <li>
 <code><a href="../reference/bind_tip.html">bind_tip()</a></code> and <code><a href="../reference/bind_tip_df.html">bind_tip_df()</a></code> give a clear error when <code>where</code> is not a tip or node label of the tree.</li>
-<li>‘data.table’ is no longer imported.</li>
+<li>‘data.table’ is no longer imported; ‘cli’ and ‘rlang’ (already needed by ‘dplyr’ and ‘tibble’) are.</li>
 <li>Tests no longer download mega-trees from GitHub on CRAN; the code for several mega-trees is tested with mega-trees bundled with ‘megatrees’.</li>
 <li>Requires ‘megatrees’ 1.0.4 or later, whose plant mega-trees have the corrected root information.</li>
 <li>Clear error messages for an unknown <code>taxon</code> without a <code>tree</code>, a mega-tree without branch lengths, and a <code>tree</code> that is not a phylogeny.</li>

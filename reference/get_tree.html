@@ -139,7 +139,10 @@ automatically when <code>tree</code> has no genus and family root information (<
 
 
 <dt id="arg--progress">.progress<a class="anchor" aria-label="anchor" href="#arg--progress"></a></dt>
-<dd><p>Form of progress bar, default to be text.</p></dd>
+<dd><p>Progress bar: <code>"text"</code> (default) shows a progress bar (from 'cli') in interactive
+sessions when grafting many species or processing a set of mega-trees takes more than a few seconds;
+<code>"none"</code> shows none. It can also be an object with functions <code>init(n)</code>, <code><a href="https://rdrr.io/r/stats/step.html" class="external-link">step()</a></code>, and <code>term()</code>, as used
+by the rtrees Shiny app.</p></dd>
 
 
 <dt id="arg-fish-tree">fish_tree<a class="anchor" aria-label="anchor" href="#arg-fish-tree"></a></dt>
@@ -172,6 +175,33 @@ are downloaded and used (large file, ~135 MB, cached after first use).</p></dd>
     <p>A phylogeny for the species required, with class <code>phylo</code>;
 or a list of phylogenies with class <code>multiPhylo</code> depends on the input <code>tree</code>. Within each phylogeny, the grafted status of all species was saved as a data frame named as "graft_status".</p>
     </div>
+    <div class="section level2">
+    <h2 id="species-names">Species names<a class="anchor" aria-label="anchor" href="#species-names"></a></h2>
+
+
+<p>Species names are matched exactly to the tips of the mega-tree, after removing
+white space around them, replacing spaces by underscores, and capitalizing the
+first letter. rtrees does not correct misspelled names or resolve synonyms: a
+name that does not match a tip (e.g., a typo, or another name for a species in the
+mega-tree) is grafted as a new species of its genus or family, or skipped. It is
+the user's responsibility to check and standardize species names before deriving
+a phylogeny; <code><a href="check_sp_list.html">check_sp_list()</a></code> does a basic check and shows where each species
+would be placed.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="errors">Errors<a class="anchor" aria-label="anchor" href="#errors"></a></h2>
+
+
+<p>Errors raised by rtrees have the class <code>"rtrees_error"</code> and one of
+<code>"rtrees_error_bad_input"</code>, <code>"rtrees_error_bad_tree"</code>, <code>"rtrees_error_unknown_taxon"</code>,
+<code>"rtrees_error_no_taxon"</code> (the family of some species is needed but unknown), or
+<code>"rtrees_error_too_few_species"</code>, so that code can handle them with
+<code><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch()</a></code> without matching the message.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p><code><a href="check_sp_list.html">check_sp_list()</a></code> to check a species list first.</p></div>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -186,11 +216,11 @@ or a list of phylogenies with class <code>multiPhylo</code> depends on the input
 <span class="r-in"><span>  taxon <span class="op">=</span> <span class="st">"fish"</span>,</span></span>
 <span class="r-in"><span>  show_grafted <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 6 species added at genus level (*) </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 1 species have no co-family species in the mega-tree, skipped</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Barathronus_bicolor</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 6 species added at genus level (*).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 1 species skipped, as the mega-tree has no species of its family:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">"Barathronus_bicolor"</span>.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> If the family is unknown or wrong, give it in a <span style="color: #00BB00;">family</span> column of `sp_list`</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   (see `sp_list_df()`).</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

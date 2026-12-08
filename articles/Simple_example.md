@@ -21,12 +21,12 @@ species <- c('Meliosma laui', 'Acer cordatum', 'Fraxinus mandshurica',
             'Humiria_balsamifera', 'Salix_cinerea', 'Floerkea_proserpinacoides')
 # get a phylogeny
 sp_tree <- rtrees::get_tree(sp_list = species, taxon = 'plant')
-#> 
-#> 5 species added at genus level (*)
-#> 1 species added at family level (**)
-#> 1 species have no co-family species in the mega-tree, skipped
-#> (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): 
-#> Sphagnum_subnitens
+#> 5 species added at genus level (*).
+#> 1 species added at family level (**).
+#> 1 species skipped, as the mega-tree has no species of its family:
+#> "Sphagnum_subnitens".
+#> ℹ If the family is unknown or wrong, give it in a family column of `sp_list`
+#>   (see `sp_list_df()`).
 ```
 
 Species names can have either a space or an underscore between genus and
@@ -107,8 +107,7 @@ sp_df <- data.frame(
   close_genus = c(NA, NA, NA, NA, "Fraxinus")
 )
 sp_tree_close <- rtrees::get_tree(sp_list = sp_df, taxon = 'plant', show_grafted = TRUE)
-#> 
-#> 2 species added at genus level (*)
+#> 2 species added at genus level (*).
 plot(sp_tree_close)
 ```
 
@@ -133,12 +132,13 @@ more_sp_to_add <- c('Ormosia_sp.', 'Fraxinus_americana')
 new_species <- c(species, more_sp_to_add)
 sp_tree_2 <- rtrees::get_tree(sp_list = new_species, tree = sp_tree,
                               taxon = 'plant', tree_by_user = TRUE)
-#> Not all genus can be found in the phylogeny.
-#> 
-#> 2 species added at genus level (*)
-#> 1 species have no co-family species in the mega-tree, skipped
-#> (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): 
-#> Sphagnum_subnitens
+#> Not all genera of the species are in `tree`; their species are grafted at
+#> family level.
+#> 2 species added at genus level (*).
+#> 1 species skipped, as the mega-tree has no species of its family:
+#> "Sphagnum_subnitens".
+#> ℹ If the family is unknown or wrong, give it in a family column of `sp_list`
+#>   (see `sp_list_df()`).
 ```
 
 As one genus (*Sphagnum*) is not in this phylogeny, `taxon` is needed to
@@ -152,8 +152,7 @@ of the species list are in the phylogeny, `taxon` is not needed:
 new_species_all_in <- setdiff(new_species, 'Sphagnum_subnitens')
 sp_tree_3 <- rtrees::get_tree(sp_list = new_species_all_in, tree = sp_tree,
                               tree_by_user = TRUE)
-#> 
-#> 2 species added at genus level (*)
+#> 2 species added at genus level (*).
 ```
 
 For a large phylogeny that you will use many times, prepare it once with
@@ -180,10 +179,9 @@ bird_species <- c('Brachypteryx_major', 'Asthenes_perijana', 'Ciridops_anna',
                   'Telophorus_viridis', 'Trachyphonus_darnaudii')
 sp_tree_4 <- rtrees::get_tree(sp_list = bird_species, taxon = 'bird')
 #> Downloading tree_bird_n100.rda (~18 MB) to local cache...
-#> ⠙ 2 items, page 1 | 3ms
-#> 
-#> 3 species added at genus level (*)
-#> 2 species added at family level (**)
+#> ⠙ 2 items, page 1 | 2ms
+#> 3 species added at genus level (*).
+#> 2 species added at family level (**).
 ```
 
 ``` r

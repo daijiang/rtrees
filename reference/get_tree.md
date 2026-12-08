@@ -144,7 +144,12 @@ get_tree(
 
 - .progress:
 
-  Form of progress bar, default to be text.
+  Progress bar: `"text"` (default) shows a progress bar (from 'cli') in
+  interactive sessions when grafting many species or processing a set of
+  mega-trees takes more than a few seconds; `"none"` shows none. It can
+  also be an object with functions `init(n)`,
+  [`step()`](https://rdrr.io/r/stats/step.html), and `term()`, as used
+  by the rtrees Shiny app.
 
 - fish_tree:
 
@@ -188,6 +193,33 @@ phylogenies with class `multiPhylo` depends on the input `tree`. Within
 each phylogeny, the grafted status of all species was saved as a data
 frame named as "graft_status".
 
+## Species names
+
+Species names are matched exactly to the tips of the mega-tree, after
+removing white space around them, replacing spaces by underscores, and
+capitalizing the first letter. rtrees does not correct misspelled names
+or resolve synonyms: a name that does not match a tip (e.g., a typo, or
+another name for a species in the mega-tree) is grafted as a new species
+of its genus or family, or skipped. It is the user's responsibility to
+check and standardize species names before deriving a phylogeny;
+[`check_sp_list()`](https://daijiang.github.io/rtrees/reference/check_sp_list.md)
+does a basic check and shows where each species would be placed.
+
+## Errors
+
+Errors raised by rtrees have the class `"rtrees_error"` and one of
+`"rtrees_error_bad_input"`, `"rtrees_error_bad_tree"`,
+`"rtrees_error_unknown_taxon"`, `"rtrees_error_no_taxon"` (the family of
+some species is needed but unknown), or
+`"rtrees_error_too_few_species"`, so that code can handle them with
+[`tryCatch()`](https://rdrr.io/r/base/conditions.html) without matching
+the message.
+
+## See also
+
+[`check_sp_list()`](https://daijiang.github.io/rtrees/reference/check_sp_list.md)
+to check a species list first.
+
 ## Examples
 
 ``` r
@@ -202,9 +234,9 @@ test_tree <- get_tree(
   taxon = "fish",
   show_grafted = TRUE
 )
-#> 
-#> 6 species added at genus level (*) 
-#> 1 species have no co-family species in the mega-tree, skipped
-#> (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): 
-#> Barathronus_bicolor
+#> 6 species added at genus level (*).
+#> 1 species skipped, as the mega-tree has no species of its family:
+#> "Barathronus_bicolor".
+#> ℹ If the family is unknown or wrong, give it in a family column of `sp_list`
+#>   (see `sp_list_df()`).
 ```

@@ -127,7 +127,10 @@ automatically when <code>tree</code> has no genus and family root information (<
 
 
 <dt id="arg--progress">.progress<a class="anchor" aria-label="anchor" href="#arg--progress"></a></dt>
-<dd><p>Form of progress bar, default to be text.</p></dd>
+<dd><p>Progress bar: <code>"text"</code> (default) shows a progress bar (from 'cli') in interactive
+sessions when grafting many species or processing a set of mega-trees takes more than a few seconds;
+<code>"none"</code> shows none. It can also be an object with functions <code>init(n)</code>, <code><a href="https://rdrr.io/r/stats/step.html" class="external-link">step()</a></code>, and <code>term()</code>, as used
+by the rtrees Shiny app.</p></dd>
 
 
 <dt id="arg-dt">dt<a class="anchor" aria-label="anchor" href="#arg-dt"></a></dt>

@@ -84,12 +84,12 @@ provided by the <code>megatrees</code> package:</p>
 <span>            <span class="st">'Humiria_balsamifera'</span>, <span class="st">'Salix_cinerea'</span>, <span class="st">'Floerkea_proserpinacoides'</span><span class="op">)</span></span>
 <span><span class="co"># get a phylogeny</span></span>
 <span><span class="va">sp_tree</span> <span class="op">&lt;-</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">species</span>, taxon <span class="op">=</span> <span class="st">'plant'</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; 5 species added at genus level (*)</span></span>
-<span><span class="co">#&gt; 1 species added at family level (**)</span></span>
-<span><span class="co">#&gt; 1 species have no co-family species in the mega-tree, skipped</span></span>
-<span><span class="co">#&gt; (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): </span></span>
-<span><span class="co">#&gt; Sphagnum_subnitens</span></span></code></pre></div>
+<span><span class="co">#&gt; 5 species added at genus level (*).</span></span>
+<span><span class="co">#&gt; 1 species added at family level (**).</span></span>
+<span><span class="co">#&gt; 1 species skipped, as the mega-tree has no species of its family:</span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">"Sphagnum_subnitens"</span>.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> If the family is unknown or wrong, give it in a <span style="color: #00BB00;">family</span> column of `sp_list`</span></span>
+<span><span class="co">#&gt;   (see `sp_list_df()`).</span></span></code></pre></div>
 <p>Species names can have either a space or an underscore between genus
 and epithet; spaces are replaced by underscores. Without a mega-tree
 given by <code>tree =</code>, <code>taxon =</code> must be one of the
@@ -157,8 +157,7 @@ that genus, e.g. for a genus missing from the mega-tree):</p>
 <span>  close_genus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="st">"Fraxinus"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">sp_tree_close</span> <span class="op">&lt;-</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">sp_df</span>, taxon <span class="op">=</span> <span class="st">'plant'</span>, show_grafted <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; 2 species added at genus level (*)</span></span>
+<span><span class="co">#&gt; 2 species added at genus level (*).</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">sp_tree_close</span><span class="op">)</span></span></code></pre></div>
 <p><img src="Simple_example_files/figure-html/unnamed-chunk-5-1.png" class="r-plt" alt="" width="480"></p>
 <p>A data frame with <code>species</code>, <code>genus</code> and
@@ -180,12 +179,13 @@ stands for a phylogeny that we already have:</p>
 <span><span class="va">new_species</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">more_sp_to_add</span><span class="op">)</span></span>
 <span><span class="va">sp_tree_2</span> <span class="op">&lt;-</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">new_species</span>, tree <span class="op">=</span> <span class="va">sp_tree</span>,</span>
 <span>                              taxon <span class="op">=</span> <span class="st">'plant'</span>, tree_by_user <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Not all genus can be found in the phylogeny.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; 2 species added at genus level (*)</span></span>
-<span><span class="co">#&gt; 1 species have no co-family species in the mega-tree, skipped</span></span>
-<span><span class="co">#&gt; (if you know their family, prepare and edit species list with `rtrees::sp_list_df()` may help): </span></span>
-<span><span class="co">#&gt; Sphagnum_subnitens</span></span></code></pre></div>
+<span><span class="co">#&gt; Not all genera of the species are in `tree`; their species are grafted at</span></span>
+<span><span class="co">#&gt; family level.</span></span>
+<span><span class="co">#&gt; 2 species added at genus level (*).</span></span>
+<span><span class="co">#&gt; 1 species skipped, as the mega-tree has no species of its family:</span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">"Sphagnum_subnitens"</span>.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> If the family is unknown or wrong, give it in a <span style="color: #00BB00;">family</span> column of `sp_list`</span></span>
+<span><span class="co">#&gt;   (see `sp_list_df()`).</span></span></code></pre></div>
 <p>As one genus (<em>Sphagnum</em>) is not in this phylogeny,
 <code>taxon</code> is needed to get the family of the species from the
 classification of <code>rtrees</code>; this requires the taxonomic group
@@ -196,8 +196,7 @@ the phylogeny, <code>taxon</code> is not needed:</p>
 <span><span class="va">new_species_all_in</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">new_species</span>, <span class="st">'Sphagnum_subnitens'</span><span class="op">)</span></span>
 <span><span class="va">sp_tree_3</span> <span class="op">&lt;-</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">new_species_all_in</span>, tree <span class="op">=</span> <span class="va">sp_tree</span>,</span>
 <span>                              tree_by_user <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; 2 species added at genus level (*)</span></span></code></pre></div>
+<span><span class="co">#&gt; 2 species added at genus level (*).</span></span></code></pre></div>
 <p>For a large phylogeny that you will use many times, prepare it once
 with <code><a href="../reference/add_root_info.html">rtrees::add_root_info()</a></code> and a classification of all
 its genera. It then works like the mega-trees of <code>megatrees</code>:
@@ -221,10 +220,9 @@ package) and cached for later use.</p>
 <span>                  <span class="st">'Telophorus_viridis'</span>, <span class="st">'Trachyphonus_darnaudii'</span><span class="op">)</span></span>
 <span><span class="va">sp_tree_4</span> <span class="op">&lt;-</span> <span class="fu">rtrees</span><span class="fu">::</span><span class="fu"><a href="../reference/get_tree.html">get_tree</a></span><span class="op">(</span>sp_list <span class="op">=</span> <span class="va">bird_species</span>, taxon <span class="op">=</span> <span class="st">'bird'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Downloading tree_bird_n100.rda (~18 MB) to local cache...</span></span>
-<span><span class="co">#&gt; ⠙ 2 items, page 1 | 3ms</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; 3 species added at genus level (*)</span></span>
-<span><span class="co">#&gt; 2 species added at family level (**)</span></span></code></pre></div>
+<span><span class="co">#&gt; ⠙ 2 items, page 1 | 2ms</span></span>
+<span><span class="co">#&gt; 3 species added at genus level (*).</span></span>
+<span><span class="co">#&gt; 2 species added at family level (**).</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sp_tree_4</span></span>
 <span><span class="co">#&gt; 100 phylogenetic trees</span></span></code></pre></div>

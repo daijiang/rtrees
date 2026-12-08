@@ -131,7 +131,12 @@ get_one_tree(
 
 - .progress:
 
-  Form of progress bar, default to be text.
+  Progress bar: `"text"` (default) shows a progress bar (from 'cli') in
+  interactive sessions when grafting many species or processing a set of
+  mega-trees takes more than a few seconds; `"none"` shows none. It can
+  also be an object with functions `init(n)`,
+  [`step()`](https://rdrr.io/r/stats/step.html), and `term()`, as used
+  by the rtrees Shiny app.
 
 - dt:
 

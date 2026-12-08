@@ -4,6 +4,8 @@
 
 - [`get_tree()`](https://daijiang.github.io/rtrees/reference/get_tree.md)
   : Derive phylogenies from one or more mega-trees
+- [`check_sp_list()`](https://daijiang.github.io/rtrees/reference/check_sp_list.md)
+  : Basic check of a species list before deriving a phylogeny
 
 ## Other helper functions
 
